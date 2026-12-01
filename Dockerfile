@@ -27,6 +27,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 RUN python -c "from sentence_transformers import SentenceTransformer as S; S('all-MiniLM-L6-v2')"
 
 COPY backend/app/ ./app/
+COPY backend/alembic.ini ./alembic.ini
+COPY backend/alembic/ ./alembic/
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
 # Run unprivileged; only /app/sandbox and /app/data are writable.

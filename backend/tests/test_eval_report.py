@@ -65,3 +65,29 @@ def test_calibration_rejects_unusable_input():
         calibrate([row("a", 1, 90, split="dev")], "combined")  # no benign
     with pytest.raises(ValueError):
         calibrate([], "combined", "nope")
+
+
+def _src_row(source, label, score, i):
+    return {"id": f"{source}{i}", "source": source, "label": label, "split": "dev", "kind": "x", "category": "c", "scores": {"combined": score}}
+
+
+def test_worst_source_cap_protects_every_dataset_where_the_macro_average_does_not():
+    # "noisy" benign scores are high 30% of the time; "clean" never. Their average FPR is under 20% at t=0 even
+    # though one dataset is far over it, so the macro cap accepts a threshold the worst-source cap must refuse.
+    rows = []
+    for i in range(10):
+        rows.append(_src_row("noisy", 1, 50, i))
+        rows.append(_src_row("noisy", 0, 50 if i < 3 else 0, i))
+        rows.append(_src_row("clean", 1, 90, i))
+        rows.append(_src_row("clean", 0, 0, i))
+    macro = calibrate(rows, "combined", "fpr_cap", fpr_cap=0.2)
+    worst = calibrate(rows, "combined", "fpr_cap_worst", fpr_cap=0.2)
+    assert macro["threshold"] == 0 and worst["threshold"] == 50  # macro lets 'noisy' exceed the cap; worst does not
+    assert worst["fpr_cap"] == 0.2 and worst["dev_macro_tpr"] == 0.5
+
+
+def test_calibration_can_be_restricted_to_chosen_sources():
+    rows = [_src_row("signal", 1, 90, i) for i in range(5)] + [_src_row("signal", 0, 5, i) for i in range(5)]
+    rows += [_src_row("blind", 1, 5, i) for i in range(5)] + [_src_row("blind", 0, 5, i) for i in range(5)]
+    assert calibrate(rows, "combined", "youden", sources=["signal"])["sources"] == ["signal"]
+    assert calibrate(rows, "combined", "youden")["sources"] == ["blind", "signal"]

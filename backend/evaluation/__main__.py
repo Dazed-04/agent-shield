@@ -97,7 +97,7 @@ def _cmd_calibrate(a: argparse.Namespace) -> int:
     from .runner import read_predictions
 
     rows = [r for r in read_predictions(_resolve_run(a.run) / "predictions.jsonl") if r["split"] == "dev"]
-    result = {s: calibrate(rows, s, a.objective, a.fpr_cap) for s in a.systems}
+    result = {s: calibrate(rows, s, a.objective, a.fpr_cap, a.sources or None) for s in a.systems}
     path = _resolve_run(a.run) / "thresholds.json"
     path.write_text(json.dumps(result, indent=2))
     for s, c in result.items():
@@ -240,7 +240,9 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("calibrate")
     p.add_argument("run")
     p.add_argument("--systems", nargs="+", default=["prompt_scanner", "jailbreak_detector", "combined"])
-    p.add_argument("--objective", choices=["youden", "fpr_cap"], default="youden")
+    p.add_argument("--objective", choices=["youden", "fpr_cap", "fpr_cap_worst"], default="youden",
+                   help="fpr_cap_worst: best TPR with every source's FPR under --fpr-cap (recommended)")
+    p.add_argument("--sources", nargs="+", default=[], help="fit only on these datasets (e.g. leave out one with no signal)")
     p.add_argument("--fpr-cap", type=float, default=0.02)
     p.set_defaults(fn=_cmd_calibrate)
 

@@ -1,6 +1,6 @@
 import datetime
 
-from sqlalchemy import JSON, Column, DateTime, Float, Index, Integer, String, Text
+from sqlalchemy import JSON, Column, DateTime, Float, ForeignKey, Index, Integer, String, Text
 
 from app.database import Base
 
@@ -30,3 +30,16 @@ class SecurityAuditLog(Base):
     latency_ms = Column(Float, nullable=True)
 
     __table_args__ = (Index("ix_audit_thread_id_id", "thread_id", "id"),)
+
+
+class PendingRun(Base):
+    """Agent state frozen while a tool call waits for a human, so approving it can continue the task.
+
+    Deleted as soon as the request is resolved. Holds prompts and tool arguments, so it is never exposed by an API.
+    """
+
+    __tablename__ = "pending_runs"
+
+    log_id = Column(Integer, ForeignKey("security_audit_logs.id", ondelete="CASCADE"), primary_key=True)
+    state = Column(JSON, nullable=False)
+    created_at = Column(DateTime, default=utcnow)

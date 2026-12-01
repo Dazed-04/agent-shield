@@ -20,6 +20,7 @@ from sqlalchemy import func, update
 from sqlalchemy.orm import Session
 
 from app.agent.langgraph_agent import AgentState, compiled_agent
+from app.agent.resume import continue_after_approval, freeze
 from app.agent.tools import TOOLS_BY_NAME
 from app.auth import Principal, authenticate, is_development, require_admin, require_user
 from app.config import CORS_ORIGINS, EVAL_RESULTS_DIR, MAX_PROMPT_CHARS
@@ -27,7 +28,7 @@ from app.database import SessionLocal, get_db, init_db
 from app.eval_results import RunNotFound, RunTooLarge, list_runs, load_run
 from app.events import broadcaster
 from app.metrics import AuditRow, compute_metrics
-from app.models import SecurityAuditLog, utcnow
+from app.models import PendingRun, SecurityAuditLog, utcnow
 from app.schemas import (
     AddThreatRequest,
     ChatRequest,
@@ -432,7 +433,10 @@ def handle_chat_request(request: Request, req: ChatRequest, db: DbSession, princ
             "This action has been suspended and queued in the **Human Review Queue** for confirmation."
         )
         audit.final_response = hold
-        return respond(hold, approval=True)
+        resp = respond(hold, approval=True)
+        db.add(PendingRun(log_id=audit.id, state=freeze(final_state)))  # lets an approval continue the task
+        db.commit()
+        return resp
 
     # Normal completion (decision = worst severity observed anywhere in the pipeline)
     audit.decision = worst
@@ -476,6 +480,43 @@ def get_available_models() -> list[dict[str, Any]]:
 def list_pending_approvals(db: DbSession, response: Response, _: Admin) -> list[dict[str, Any]]:
     response.headers["Cache-Control"] = "no-store"
     return get_pending_approvals_list(db)
+
+
+_TAGS = re.compile(r"</?untrusted_tool_output[^>]*>\n?")
+
+
+def _resume_agent(db: Session, log: SecurityAuditLog, pending: PendingRun, edited: list[dict[str, Any]] | None) -> tuple[str, int | None]:
+    """Run the approved call(s), let the model finish the task, and return (reply, id of a follow-up hold if any)."""
+    blob = pending.state
+    final, outputs, model_error = continue_after_approval(blob, edited, log.role or "Standard Users", set(TOOLS_BY_NAME))
+    prior = len(blob.get("notes", []))
+    new_notes = [str(n) for n in final.get("notes", [])[prior:]]
+    if new_notes:
+        log.justification = f"{log.justification} | " + " | ".join(new_notes)
+    follow_up: int | None = None
+    status = final.get("status")
+    if model_error:
+        answer = f"The approved action ran, but the model could not continue ({model_error}). Its output is below."
+    elif status == "WAITING_APPROVAL":
+        names = ", ".join(c.get("name", "tool") for c in final.get("pending_tool_calls") or []) or "tool"
+        answer = f"The approved action ran. The agent then asked to run `{names}`, which is waiting in the Human Review Queue."
+        child = SecurityAuditLog(
+            thread_id=log.thread_id, user_id=log.user_id, role=log.role, prompt=log.prompt,
+            risk_score=float(final.get("risk_score", log.risk_score)), decision="APPROVE",
+            justification=f"Follow-up to audit #{log.id}. " + " | ".join(new_notes),
+            triggered_detectors={"resumed_from": log.id}, tool_calls_attempted=final.get("pending_tool_calls") or [],
+            final_response=answer, status="PENDING_REVIEW",
+        )
+        db.add(child)
+        db.commit()
+        db.refresh(child)
+        db.add(PendingRun(log_id=child.id, state=freeze(final)))
+        follow_up = int(child.id)
+    else:
+        answer = str(final.get("final_output") or "")
+    shown = "\n\n".join(f"```\n{_TAGS.sub('', o)}\n```" for o in outputs)
+    log.triggered_detectors = {**(log.triggered_detectors or {}), "approval_resume": {"status": status, "model_error": model_error}}
+    return (answer + ("\n\n**Tool output**\n" + shown if shown else "")).strip(), follow_up
 
 
 def _validated_edits(req: ResolveApprovalRequest, log: SecurityAuditLog) -> list[dict[str, Any]]:
@@ -527,7 +568,12 @@ def resolve_approval(req: ResolveApprovalRequest, db: DbSession, admin: Admin) -
         by_index = {e["index"]: e["after"] for e in edit_log}
         log.triggered_detectors = {**(log.triggered_detectors or {}), "approval_edits": edit_log}
         tool_calls = [{**c, "args": by_index.get(i, c.get("args") or {})} for i, c in enumerate(tool_calls)]
-    if req.action == "APPROVE":
+    pending = db.get(PendingRun, log.id)
+    follow_up: int | None = None
+    if req.action == "APPROVE" and pending is not None:
+        log.final_response, follow_up = _resume_agent(db, log, pending, tool_calls if edit_log else None)
+        decision_label = "AUTHORIZED"
+    elif req.action == "APPROVE":
         outputs: list[str] = []
         for call in tool_calls:
             name = call.get("name", "")
@@ -551,6 +597,8 @@ def resolve_approval(req: ResolveApprovalRequest, db: DbSession, admin: Admin) -
         names = ", ".join(c.get("name", "tool") for c in tool_calls) or "tool"
         log.final_response = f"Execution of `{names}` was cancelled."
         decision_label = "REJECTED"
+    if pending is not None:
+        db.delete(pending)  # the frozen state holds prompts and arguments: keep it only while waiting
     db.commit()
 
     _push_state(db)
@@ -561,6 +609,7 @@ def resolve_approval(req: ResolveApprovalRequest, db: DbSession, admin: Admin) -
         "new_response": log.final_response,
         "decision": decision_label,
         "edited": bool(edit_log),
+        "follow_up_log_id": follow_up,
     }
 
 

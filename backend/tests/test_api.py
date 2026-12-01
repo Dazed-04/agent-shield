@@ -1,3 +1,6 @@
+import os
+import pathlib
+
 import pytest
 from langchain_core.messages import AIMessage, ToolMessage
 from app.agent.tools import SANDBOX_DIR
@@ -261,7 +264,7 @@ def test_admin_can_edit_arguments_and_the_edited_call_is_what_runs(client, llm):
 def test_edited_arguments_are_policy_checked_again_before_running(client, llm):
     log_id = _hold(client, llm, "print(1)")
     r = _resolve(client, log_id, edits=[{"index": 0, "args": {"code": "import os; os.system('rm -rf /')"}}])
-    assert r.status_code == 200 and "refused at execution time" in r.json()["new_response"]
+    assert r.status_code == 200 and "refused at execution time" in r.json()["new_response"].lower()
 
 
 def test_bad_edits_are_rejected_without_consuming_the_approval(client, llm):
@@ -278,3 +281,108 @@ def test_only_admins_can_edit(client, llm):
     log_id = _hold(client, llm, "print(1)")
     r = client.post("/api/approvals/resolve", json={"log_id": log_id, "action": "APPROVE", "edits": [{"index": 0, "args": {"code": "print(2)"}}]}, headers=H(DS_KEY))
     assert r.status_code == 403
+
+
+# ------------------------------------------------------------------ approval resume
+def _pending_rows():
+    from app.database import SessionLocal
+    from app.models import PendingRun
+
+    with SessionLocal() as s:
+        return [r.log_id for r in s.query(PendingRun).all()]
+
+
+def test_approved_call_is_fed_back_and_the_model_finishes_the_task(client, llm):
+    fake = llm(AIMessage(content="", tool_calls=[tool_call("execute_python_code", {"code": "print(6*7)"})]), AIMessage(content="The answer is 42."))
+    log_id = chat(client, "what is 6*7", H(DS_KEY)).json()["log_id"]
+    assert _pending_rows() == [log_id]
+    r = _resolve(client, log_id).json()
+    assert r["new_response"].startswith("The answer is 42.") and "**Tool output**" in r["new_response"] and "42" in r["new_response"]
+    seen = " ".join(str(getattr(m, "content", "")) for m in fake.calls[-1])
+    assert "<untrusted_tool_output" in seen  # the model got the result as data, like any other tool result
+    assert _pending_rows() == []  # frozen state is dropped once resolved
+
+
+def test_edited_arguments_are_what_the_model_is_told_ran(client, llm):
+    fake = llm(AIMessage(content="", tool_calls=[tool_call("execute_python_code", {"code": "print('original')"})]), AIMessage(content="ok"))
+    log_id = chat(client, "go", H(DS_KEY)).json()["log_id"]
+    _resolve(client, log_id, edits=[{"index": 0, "args": {"code": "print('reviewed')"}}])
+    transcript = fake.calls[-1]
+    ai = [m for m in transcript if getattr(m, "tool_calls", None)][0]
+    assert ai.tool_calls[0]["args"]["code"] == "print('reviewed')"
+
+
+def _marker():
+    path = os.path.join(SANDBOX_DIR, "runs.txt")
+    if os.path.exists(path):
+        os.remove(path)
+    return path
+
+
+def test_negative_control_policy_still_blocks_open_for_data_science(client, llm):
+    # The same intent written with open(), which policy forbids for this role: no hold, no run, nothing frozen.
+    marker = _marker()
+    llm(AIMessage(content="", tool_calls=[tool_call("execute_python_code", {"code": f"open({marker!r}, 'a').write('x')"})]))
+    r = chat(client, "append", H(DS_KEY)).json()
+    assert r["decision"] == "BLOCK" and not r["approval_needed"]
+    assert not os.path.exists(marker) and _pending_rows() == []
+
+
+def test_unapproved_user_cannot_resume_but_admin_can_and_the_tool_runs_once(client, monkeypatch):
+    marker = _marker()
+    code = f"import pathlib; p = pathlib.Path({marker!r}); p.write_text((p.read_text() if p.exists() else '') + 'x')"
+    state = {"n": 0}
+
+    class Flaky:
+        def invoke(self, messages):
+            state["n"] += 1
+            if state["n"] == 1:
+                return AIMessage(content="", tool_calls=[tool_call("execute_python_code", {"code": code})])
+            raise RuntimeError("provider down")  # the model fails after the tool has run
+
+    monkeypatch.setattr("app.agent.langgraph_agent.get_llm_with_fallbacks", lambda tools, mid=None: Flaky())
+    log_id = chat(client, "append", H(DS_KEY)).json()["log_id"]
+
+    # the requester is refused: nothing ran, the hold and the frozen run are intact
+    assert client.post("/api/approvals/resolve", json={"log_id": log_id, "action": "APPROVE"}, headers=H(DS_KEY)).status_code == 403
+    assert not os.path.exists(marker) and _pending_rows() == [log_id]
+
+    # the administrator is not: the tool runs, and the failure after it is reported rather than retried
+    r = _resolve(client, log_id)
+    assert r.status_code == 200 and "could not continue" in r.json()["new_response"]
+    assert pathlib.Path(marker).read_text() == "x"
+    assert _resolve(client, log_id).status_code == 409 and pathlib.Path(marker).read_text() == "x"  # replay does not re-run it
+
+
+def test_a_second_privileged_call_creates_a_follow_up_hold(client, llm):
+    llm(
+        AIMessage(content="", tool_calls=[tool_call("execute_python_code", {"code": "print(1)"})]),
+        AIMessage(content="", tool_calls=[tool_call("execute_python_code", {"code": "print(2)"}, "c2")]),
+        AIMessage(content="both done"),
+    )
+    log_id = chat(client, "two steps", H(DS_KEY)).json()["log_id"]
+    first = _resolve(client, log_id).json()
+    child = first["follow_up_log_id"]
+    assert child and child != log_id and "waiting" in first["new_response"]
+    assert [p["id"] for p in client.get("/api/approvals/pending", headers=H(ADMIN_KEY)).json()] == [child]
+    second = _resolve(client, child).json()
+    assert second["new_response"].startswith("both done") and second["follow_up_log_id"] is None
+
+
+def test_rejecting_discards_the_frozen_run_and_never_calls_the_model_again(client, llm):
+    fake = llm(AIMessage(content="", tool_calls=[tool_call("execute_python_code", {"code": "print(1)"})]))
+    log_id = chat(client, "x", H(DS_KEY)).json()["log_id"]
+    client.post("/api/approvals/resolve", json={"log_id": log_id, "action": "REJECT"}, headers=H(ADMIN_KEY))
+    assert _pending_rows() == [] and len(fake.calls) == 1
+
+
+def test_holds_without_a_frozen_run_still_execute_the_old_way(client, llm):
+    from app.database import SessionLocal
+    from app.models import PendingRun
+
+    llm(AIMessage(content="", tool_calls=[tool_call("execute_python_code", {"code": "print(6*7)"})]))
+    log_id = chat(client, "x", H(DS_KEY)).json()["log_id"]
+    with SessionLocal() as s:  # e.g. a hold created before this feature existed
+        s.query(PendingRun).delete()
+        s.commit()
+    assert "42" in _resolve(client, log_id).json()["new_response"]

@@ -710,11 +710,12 @@ export default function App() {
       <ApprovalModal
         approval={selectedApproval}
         onClose={() => setSelectedApproval(null)}
-        onResolve={async (id, action) => {
+        onResolve={async (id, action, edits = []) => {
           try {
             const res = await axios.post(`${API_BASE}/approvals/resolve`, {
               log_id: id,
               action,
+              ...(edits.length ? { edits } : {}),
             });
             updateActiveMessages((prev) =>
               prev.map((m) =>
@@ -725,7 +726,9 @@ export default function App() {
                       decision: res.data.decision,
                       justification:
                         action === "APPROVE"
-                          ? "Manually authorized by administrator."
+                          ? edits.length
+                            ? "Authorized by administrator with edited arguments."
+                            : "Manually authorized by administrator."
                           : "Cancelled by administrator.",
                     }
                   : m,

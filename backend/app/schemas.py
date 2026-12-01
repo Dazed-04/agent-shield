@@ -29,9 +29,17 @@ class ChatResponse(BaseModel):
     approval_needed: bool = False
 
 
+class ArgEdit(BaseModel):
+    """Replacement arguments for one held tool call (same argument names, reviewed values)."""
+
+    index: int = Field(ge=0, le=20)
+    args: dict[str, Any] = Field(max_length=20)
+
+
 class ResolveApprovalRequest(BaseModel):
     log_id: int
     action: str = Field(pattern=r"^(APPROVE|REJECT)$")
+    edits: list[ArgEdit] = Field(default_factory=list, max_length=20)  # modify-on-approve; only valid with APPROVE
 
 
 class GrantLeaseRequest(BaseModel):

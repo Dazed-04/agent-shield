@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from app.agent.langgraph_agent import AgentState, compiled_agent
 from app.agent.tools import TOOLS_BY_NAME
 from app.auth import Principal, authenticate, is_development, require_admin, require_user
-from app.config import CORS_ORIGINS, EVAL_RESULTS_DIR
+from app.config import CORS_ORIGINS, EVAL_RESULTS_DIR, MAX_PROMPT_CHARS
 from app.database import SessionLocal, get_db, init_db
 from app.eval_results import RunNotFound, RunTooLarge, list_runs, load_run
 from app.events import broadcaster
@@ -478,11 +478,36 @@ def list_pending_approvals(db: DbSession, response: Response, _: Admin) -> list[
     return get_pending_approvals_list(db)
 
 
+def _validated_edits(req: ResolveApprovalRequest, log: SecurityAuditLog) -> list[dict[str, Any]]:
+    """Check reviewer edits against the held calls before anything is claimed or run (422 on misuse)."""
+    if not req.edits:
+        return []
+    if req.action != "APPROVE":
+        raise HTTPException(422, "Arguments can only be edited when approving.")
+    calls = log.tool_calls_attempted or []
+    seen: set[int] = set()
+    out: list[dict[str, Any]] = []
+    for e in req.edits:
+        if e.index >= len(calls) or e.index in seen:
+            raise HTTPException(422, f"Edit refers to tool call #{e.index}, which does not exist or is repeated.")
+        seen.add(e.index)
+        before = calls[e.index].get("args") or {}
+        if set(e.args) != set(before):
+            raise HTTPException(422, f"Edited arguments for call #{e.index} must keep the same argument names: {sorted(before)}.")
+        if len(json.dumps(e.args, default=str)) > MAX_PROMPT_CHARS:
+            raise HTTPException(422, "Edited arguments are too large.")
+        if e.args != before:
+            out.append({"index": e.index, "tool": calls[e.index].get("name", ""), "before": before, "after": e.args})
+    return out
+
+
 @app.post("/api/approvals/resolve")
 def resolve_approval(req: ResolveApprovalRequest, db: DbSession, admin: Admin) -> dict[str, Any]:
     log = db.query(SecurityAuditLog).filter(SecurityAuditLog.id == req.log_id).first()
     if not log:
         raise HTTPException(404, "Log entry not found")
+
+    edit_log = _validated_edits(req, log)
 
     # Atomic claim: only one resolver can move PENDING_REVIEW -> APPROVED/REJECTED, so a tool
     # call can never be executed twice by double-clicks or replayed requests.
@@ -498,6 +523,10 @@ def resolve_approval(req: ResolveApprovalRequest, db: DbSession, admin: Admin) -
     db.refresh(log)
 
     tool_calls = log.tool_calls_attempted or []
+    if edit_log:  # run the reviewed arguments, but keep the original request in the audit trail
+        by_index = {e["index"]: e["after"] for e in edit_log}
+        log.triggered_detectors = {**(log.triggered_detectors or {}), "approval_edits": edit_log}
+        tool_calls = [{**c, "args": by_index.get(i, c.get("args") or {})} for i, c in enumerate(tool_calls)]
     if req.action == "APPROVE":
         outputs: list[str] = []
         for call in tool_calls:
@@ -531,6 +560,7 @@ def resolve_approval(req: ResolveApprovalRequest, db: DbSession, admin: Admin) -
         "resolved_action": req.action,
         "new_response": log.final_response,
         "decision": decision_label,
+        "edited": bool(edit_log),
     }
 
 

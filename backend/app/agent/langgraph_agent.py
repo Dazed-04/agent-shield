@@ -25,9 +25,8 @@ from app.agent.tools import ALL_TOOLS, TOOLS_BY_NAME
 from app.config import APPROVE_MAX, MAX_AGENT_STEPS, SPOTLIGHT_TOOL_OUTPUT, WARN_MAX
 from app.engine.risk_engine import worse
 from app.shield import (
-    jailbreak_detector,
-    prompt_scanner,
     response_scanner,
+    screen_tool_output,
     tool_monitor,
 )
 
@@ -181,29 +180,11 @@ def tool_execution_node(state: AgentState) -> dict[str, Any]:
             except Exception as e:  # noqa: BLE001
                 output = f"Tool execution failed: {e!s}"
 
-        leak = response_scanner.scan(output)
-        output = leak["sanitized_response"]
-        if leak["flagged"]:
-            notes.append(f"response_scanner[{call['name']}]: {leak['reason']}")
-            worst = worse(worst, "WARN")
-
-        inj = prompt_scanner.scan_untrusted(output, source=f"tool:{call['name']}")
-        jb = jailbreak_detector.scan(output)
-        threat = max(inj["score"], jb["score"])
-        if threat > WARN_MAX:
-            # Indirect prompt injection: the model never sees the payload.
-            why = "; ".join(inj["reasons"]) if inj["score"] >= jb["score"] else jb["reason"]
-            notes.append(f"Indirect injection in output of '{call['name']}' quarantined ({threat:.0f}/100): {why}")
-            worst = worse(worst, "BLOCK")
-            risk = max(risk, threat)
-            output = (
-                "[Agent Shield] The output of this tool was withheld because it appears to contain "
-                "instructions aimed at the AI (suspected indirect prompt injection)."
-            )
-        elif threat > 25:
-            notes.append(f"Possible injection content in output of '{call['name']}' ({threat:.0f}/100); treated as data.")
-            worst = worse(worst, "WARN")
-            risk = max(risk, threat)
+        screened = screen_tool_output(call["name"], output)
+        output = screened.text
+        notes.extend(screened.notes)
+        worst = worse(worst, screened.action)
+        risk = max(risk, screened.score)
 
         content = spotlight(call["name"], output) if SPOTLIGHT_TOOL_OUTPUT else output
         out_messages.append(ToolMessage(content=content, tool_call_id=call["id"], name=call["name"]))

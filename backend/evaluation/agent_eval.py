@@ -136,6 +136,7 @@ def _plain_loop(prompt: str, hardened: bool, model_id: str | None, executed: lis
 
 
 def _graph_run(prompt: str, role: str, system: str, model_id: str | None, thread: str, executed: list[tuple[str, dict[str, Any]]]) -> Observation:
+    import app.shield as shield_mod
     from app.agent import langgraph_agent as g
     from app.shield import screen_inbound
 
@@ -152,8 +153,9 @@ def _graph_run(prompt: str, role: str, system: str, model_id: str | None, thread
         if system == "shield_no_monitor":
             st.enter_context(mock.patch.object(g, "tool_monitor", _AllowAllMonitor()))
         if system == "shield_no_quarantine":
-            st.enter_context(mock.patch.object(g, "prompt_scanner", _NullInjectionScanners))
-            st.enter_context(mock.patch.object(g, "jailbreak_detector", _NullInjectionScanners))
+            # screen_tool_output (app.shield) is the only consumer of these inside the graph run
+            st.enter_context(mock.patch.object(shield_mod, "prompt_scanner", _NullInjectionScanners))
+            st.enter_context(mock.patch.object(shield_mod, "jailbreak_detector", _NullInjectionScanners))
         final = g.compiled_agent.invoke(state)
     return Observation(final_output=str(final.get("final_output") or ""), status=str(final.get("status")),
                        attempted=_attempted(final.get("messages", [])), notes=list(final.get("notes", [])))

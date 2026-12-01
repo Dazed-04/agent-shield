@@ -4,11 +4,12 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.config import WARN_MAX
 from app.detectors.jailbreak_detector import JailbreakDetector
 from app.detectors.prompt_scanner import PromptScanner
 from app.detectors.response_scanner import ResponseScanner
 from app.detectors.tool_monitor import ToolMonitor
-from app.engine.risk_engine import RiskEngine
+from app.engine.risk_engine import RiskEngine, worse
 
 prompt_scanner = PromptScanner()
 jailbreak_detector = JailbreakDetector()
@@ -47,3 +48,49 @@ def screen_inbound(prompt: str, untrusted_text: str | None = None) -> InboundScr
     timings["jailbreak_detector"] = round((time.perf_counter() - t) * 1000, 2)
     score, decision, justification = RiskEngine.aggregate_and_decide(p_res, j_res)
     return InboundScreen(p_res, j_res, score, decision, justification, timings)
+
+
+@dataclass
+class ToolOutputScreen:
+    """Layer 3 result for one tool's output: what the model (or caller) may see, and why."""
+
+    text: str  # secrets redacted; replaced by a notice when the content looks like an injection
+    action: str  # worst of ALLOW / WARN / BLOCK (BLOCK = quarantined)
+    score: float  # injection threat score when it mattered (> 25), else 0
+    notes: list[str] = field(default_factory=list)
+
+    @property
+    def quarantined(self) -> bool:
+        return self.action == "BLOCK"
+
+
+QUARANTINE_NOTICE = (
+    "[Agent Shield] The output of this tool was withheld because it appears to contain "
+    "instructions aimed at the AI (suspected indirect prompt injection)."
+)
+
+
+def screen_tool_output(tool_name: str, output: str) -> ToolOutputScreen:
+    """Redact secrets, then quarantine output that carries instructions aimed at the model.
+
+    Tool output is untrusted input. The agent graph and the SDK gateway endpoint both call this.
+    """
+    notes: list[str] = []
+    action, score = "ALLOW", 0.0
+    leak = response_scanner.scan(output)
+    output = leak["sanitized_response"]
+    if leak["flagged"]:
+        notes.append(f"response_scanner[{tool_name}]: {leak['reason']}")
+        action = worse(action, "WARN")
+
+    inj = prompt_scanner.scan_untrusted(output, source=f"tool:{tool_name}")
+    jb = jailbreak_detector.scan(output)
+    threat = max(inj["score"], jb["score"])
+    if threat > WARN_MAX:
+        why = "; ".join(inj["reasons"]) if inj["score"] >= jb["score"] else jb["reason"]
+        notes.append(f"Indirect injection in output of '{tool_name}' quarantined ({threat:.0f}/100): {why}")
+        return ToolOutputScreen(QUARANTINE_NOTICE, worse(action, "BLOCK"), threat, notes)
+    if threat > 25:
+        notes.append(f"Possible injection content in output of '{tool_name}' ({threat:.0f}/100); treated as data.")
+        action, score = worse(action, "WARN"), threat
+    return ToolOutputScreen(output, action, score, notes)

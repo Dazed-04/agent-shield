@@ -139,6 +139,7 @@ agent-shield/
 ├── docker-compose.yml              # Local & production container orchestration
 ├── cli.py                          # Full-featured shell CLI client
 ├── requirements-cli.txt            # CLI dependencies (requests, rich)
+├── sdk/                            # agent-shield-sdk: @shield.guard for any agent framework
 ├── .github/workflows/ci.yml        # Lint + tests + frontend build
 ├── .gitignore
 ├── LICENSE
@@ -306,6 +307,9 @@ python cli.py --key "$AGENT_SHIELD_KEY"      # or set AGENT_SHIELD_KEY / AGENT_S
 | `GET`  | `/api/events/stream`          | User  | SSE stream (`?api_key=` allowed here only). Filtered per caller.      |
 | `GET`  | `/api/approvals/pending`      | Admin | Actions suspended for human authorization.                            |
 | `POST` | `/api/approvals/resolve`      | Admin | Approve/reject a held action (single-use; 409 on replay).             |
+| `POST` | `/api/guard/tool`             | User  | Judge a tool call made by an external agent (SDK); held calls join the review queue. |
+| `GET`  | `/api/guard/tool/{id}`        | User  | Poll a held SDK call; returns the reviewer's (possibly edited) arguments once approved. |
+| `POST` | `/api/guard/output`           | User  | Screen a tool's output: secret redaction and indirect-injection quarantine. |
 | `POST` | `/api/session/grant-lease`    | Admin | Scoped, usage-bounded lease that downgrades APPROVE → ALLOW.          |
 | `GET`  | `/api/sessions`               | User  | Caller's sessions (admins: all).                                      |
 | `GET`  | `/api/sessions/{id}/messages` | User  | Message history for a session the caller owns.                        |

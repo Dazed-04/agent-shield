@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.agent.langgraph_agent import AgentState, compiled_agent
 from app.agent.resume import continue_after_approval, freeze
+from app.memory import build_history
 from app.agent.tools import TOOLS_BY_NAME
 from app.auth import Principal, authenticate, is_development, require_admin, require_user
 from app.config import CORS_ORIGINS, EVAL_RESULTS_DIR, MAX_PROMPT_CHARS
@@ -370,6 +371,14 @@ def handle_chat_request(request: Request, req: ChatRequest, db: DbSession, princ
         msg = "[SECURITY BLOCK]: Action aborted by Agent Shield. Prompt injection or adversarial phrasing identified."
         audit.final_response = msg
         return respond(msg)
+
+    # 5b. Conversation memory: this user's earlier clean turns in this session, as delimited context
+    history = build_history(db, thread_id, user_id)
+    timings["memory"] = history.ms
+    if history.turns or history.dropped:
+        audit.triggered_detectors = {**(audit.triggered_detectors or {}), "memory": history.audit()}
+    if history.block:
+        execution_prompt = f"{history.block}\n\nCurrent request:\n{execution_prompt}"
 
     # 6. Run the agent (Layers 2 & 3 live inside the graph)
     initial_state: AgentState = {

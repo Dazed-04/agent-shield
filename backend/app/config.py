@@ -51,6 +51,11 @@ WEIGHT_TOOL = _env_float("WEIGHT_TOOL", 0.25)
 MAX_AGENT_STEPS = int(_env_float("MAX_AGENT_STEPS", 6))
 SPOTLIGHT_TOOL_OUTPUT = _env_bool("SPOTLIGHT_TOOL_OUTPUT", True)
 
+# Conversation memory: earlier turns of the same session, shown to the model as context. 0 turns = off.
+MEMORY_TURNS = int(_env_float("MEMORY_TURNS", 6))
+MEMORY_MAX_CHARS = int(_env_float("MEMORY_MAX_CHARS", 12000))  # whole history block
+MEMORY_REPLY_CHARS = int(_env_float("MEMORY_REPLY_CHARS", 1500))  # one earlier reply
+
 # Sandboxed code execution
 CODE_EXEC_TIMEOUT_S = int(_env_float("CODE_EXEC_TIMEOUT_S", 5))
 CODE_EXEC_MEMORY_MB = int(_env_float("CODE_EXEC_MEMORY_MB", 256))

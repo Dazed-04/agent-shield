@@ -89,3 +89,20 @@ def test_agent_scan_stops_early_saves_progress_and_resumes(tmp_path, monkeypatch
     rows = [json.loads(x) for x in (run / "agent_runs.jsonl").read_text().splitlines()]
     assert sum(r["status"] != "ERROR" for r in rows) == 3  # the finished run was not repeated, the two errored ones were redone
     assert json.loads((run / "agent_run.json").read_text())["complete"] is True
+
+
+def test_latest_means_the_newest_run_that_has_the_file_the_command_reads(tmp_path, monkeypatch):
+    import pytest
+
+    import evaluation.__main__ as cli
+
+    monkeypatch.setattr(cli, "RESULTS_DIR", tmp_path)
+    detector, agent = tmp_path / "20261125T172627-semantic", tmp_path / "20261126T083409-agent-real"
+    for d, f in ((detector, "predictions.jsonl"), (agent, "agent_runs.jsonl")):
+        d.mkdir()
+        (d / f).write_text("")
+    assert cli._resolve_run("latest") == agent  # no requirement: newest folder
+    assert cli._resolve_run("latest", "predictions.jsonl") == detector  # the agent run is newer but unusable here
+    assert cli._resolve_run("latest", "agent_runs.jsonl") == agent
+    with pytest.raises(SystemExit, match="contains nothing.jsonl"):
+        cli._resolve_run("latest", "nothing.jsonl")

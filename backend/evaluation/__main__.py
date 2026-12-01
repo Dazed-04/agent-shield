@@ -24,14 +24,22 @@ from .datasets import DATA_ROOT, DATASETS, RAW_ROOT, prepare
 RESULTS_DIR = Path(__file__).parent / "results"
 
 
-def _resolve_run(arg: str) -> Path:
-    """Accept a run folder path, a bare run id from the results folder, or 'latest'."""
+def _resolve_run(arg: str, needs: str = "") -> Path:
+    """Accept a run folder path, a bare run id from the results folder, or 'latest'.
+
+    ``needs`` names a file the command reads (e.g. predictions.jsonl): 'latest' then means the newest run
+    that contains it, so a detector command is not pointed at an agent run that happens to be newer.
+    """
     direct = Path(arg)
     if direct.is_dir():
         return direct
     runs = sorted((d for d in RESULTS_DIR.iterdir() if d.is_dir()), key=lambda d: d.name) if RESULTS_DIR.is_dir() else []
-    if arg == "latest" and runs:
-        return runs[-1]
+    if arg == "latest":
+        usable = [d for d in runs if not needs or (d / needs).exists()]
+        if usable:
+            return usable[-1]
+        if runs and needs:
+            raise SystemExit(f"error: no run in {RESULTS_DIR} contains {needs}. Most recent runs:\n  " + "\n  ".join(d.name for d in runs[-5:]))
     if (RESULTS_DIR / arg).is_dir():
         return RESULTS_DIR / arg
     hint = "replace the <run> placeholder with a real run" if arg.startswith("<") else f"no run folder '{arg}'"
@@ -96,9 +104,10 @@ def _cmd_calibrate(a: argparse.Namespace) -> int:
     from .calibrate import calibrate
     from .runner import read_predictions
 
-    rows = [r for r in read_predictions(_resolve_run(a.run) / "predictions.jsonl") if r["split"] == "dev"]
+    run = _resolve_run(a.run, "predictions.jsonl")
+    rows = [r for r in read_predictions(run / "predictions.jsonl") if r["split"] == "dev"]
     result = {s: calibrate(rows, s, a.objective, a.fpr_cap, a.sources or None) for s in a.systems}
-    path = _resolve_run(a.run) / "thresholds.json"
+    path = run / "thresholds.json"
     path.write_text(json.dumps(result, indent=2))
     for s, c in result.items():
         print(f"{s}: threshold {c['threshold']} (dev macro TPR {c['dev_macro_tpr']:.3f}, FPR {c['dev_macro_fpr']:.3f})")
@@ -111,7 +120,7 @@ def _cmd_report(a: argparse.Namespace) -> int:
     from .runner import read_predictions
     from .tables import render_csv, render_latex_ablation, render_markdown
 
-    run = _resolve_run(a.run)
+    run = _resolve_run(a.run, "predictions.jsonl")
     meta = json.loads((run / "run.json").read_text())
     cal = None
     tpath = Path(a.thresholds) if a.thresholds else run / "thresholds.json"
@@ -161,7 +170,7 @@ def _cmd_agent_scan(a: argparse.Namespace) -> int:
              if a.llm.startswith("scripted") else mock.patch.object(graph, "__name__", graph.__name__))
     done: set[tuple[str, str, str, int]] = set()
     if a.resume:
-        out = _resolve_run(a.resume)
+        out = _resolve_run(a.resume, "agent_runs.jsonl")
         rid = out.name
         prior = out / "agent_runs.jsonl"
         if prior.exists():  # only runs that produced a verdict count as done; errored ones are retried
@@ -201,7 +210,7 @@ def _cmd_agent_report(a: argparse.Namespace) -> int:
     from .agent_report import render_markdown, summarize
     from .runner import read_predictions
 
-    run = _resolve_run(a.run)
+    run = _resolve_run(a.run, "agent_runs.jsonl")
     rows = read_predictions(run / "agent_runs.jsonl")
     meta = json.loads((run / "agent_run.json").read_text())
     summary = summarize(rows)

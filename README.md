@@ -129,6 +129,16 @@ Switchable via the `SECURITY_ENV` environment variable. **The default is `produc
   - `/view <file>`: Pretty-prints code or Markdown in the terminal with syntax highlighting.
   - `/open <file>`: Launches images (`.png`, `.jpg`) or documents in the operating system's default viewer via `xdg-open`.
 
+### 6. Per-Session Conversation Memory
+
+The agent sees up to `MEMORY_TURNS` (default 6) earlier turns of the same session, so follow-up questions work. Remembering is built not to reopen the door to attacks:
+
+- It reads the audit log (no second store) and only returns **your own** turns in the thread.
+- Blocked, quarantined, rejected, pending and SDK turns are never replayed; earlier replies are screened again as untrusted text.
+- History reaches the model inside one `<conversation_history>` block that the system prompt declares to be data. It is never passed as the model's own earlier messages, so a poisoned reply cannot carry the model's authority.
+- Each audit record shows how many turns were shown and what was left out (`triggered_detectors.memory`); the time spent is in `timings_ms.memory`.
+- Set `MEMORY_TURNS=0` to turn it off. Evaluation runs do not use memory.
+
 ---
 
 ## Directory Structure

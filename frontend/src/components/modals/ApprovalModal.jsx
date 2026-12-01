@@ -29,6 +29,7 @@ export default function ApprovalModal({
   if (!approval) return null;
 
   const calls = approval.tool_calls_attempted || [];
+  const isSdk = approval.triggered_detectors?.origin === "sdk"; // raised by an external app through the SDK
   const parsed = drafts.map(parseDraft);
   const problem = editing ? parsed.find((p) => p.error)?.error : null;
   const edits = editing
@@ -67,6 +68,11 @@ export default function ApprovalModal({
             <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
               Intercepted Tool Call & Payload
             </label>
+            {isSdk && (
+              <p className="mt-1 text-[10px] text-sky-300">
+                Raised by an external application through the SDK. Approving records your decision; the application runs the tool.
+              </p>
+            )}
             {editing ? (
               <div className="mt-1 space-y-2">
                 {calls.map((c, i) => (
@@ -155,6 +161,7 @@ export default function ApprovalModal({
           >
             {edits.length ? "Authorize edited" : "Authorize Once"}
           </button>
+          {!isSdk && (
           <button
             disabled={editing}
             title={editing ? "Leases apply to the original call; discard edits first" : undefined}
@@ -163,6 +170,7 @@ export default function ApprovalModal({
           >
             <Check className="w-3.5 h-3.5" /> Authorize Session (3 Uses)
           </button>
+          )}
         </div>
       </div>
     </div>

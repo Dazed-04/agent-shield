@@ -82,3 +82,17 @@ def test_the_alembic_command_line_works_against_DATABASE_URL(tmp_path):
     cur = run("current")
     assert cur.returncode == 0 and f"{BASELINE} (head)" in cur.stdout + cur.stderr
     assert run("check").returncode == 0  # models and migrations agree
+
+
+def test_migrations_build_the_schema_on_the_configured_database():
+    """Runs on SQLite by default and on Postgres when TEST_DATABASE_URL points at one (the CI Postgres job)."""
+    from app.database import engine
+
+    Base.metadata.drop_all(bind=engine)
+    with engine.begin() as c:
+        c.execute(text("DROP TABLE IF EXISTS alembic_version"))
+    upgrade_database(engine)
+    assert version(engine) == BASELINE
+    with engine.connect() as c:
+        assert compare_metadata(MigrationContext.configure(c, opts={"compare_type": True}), Base.metadata) == []
+    upgrade_database(engine)  # and re-running is harmless

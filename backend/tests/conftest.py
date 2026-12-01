@@ -7,7 +7,7 @@ import tempfile
 
 _TMP = tempfile.mkdtemp(prefix="agent_shield_tests_")
 os.environ["AGENT_SHIELD_DISABLE_EMBEDDINGS"] = "1"
-os.environ["DATABASE_URL"] = f"sqlite:///{_TMP}/test.db"
+os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{_TMP}/test.db"  # TEST_DATABASE_URL: run the suite on Postgres
 os.environ["AGENT_SHIELD_SANDBOX_DIR"] = os.path.join(_TMP, "sandbox")
 os.environ["AGENT_SHIELD_USERS_FILE"] = os.path.join(_TMP, "users.json")
 os.environ["THREAT_VECTORS_PATH"] = os.path.join(_TMP, "threat_vectors.json")

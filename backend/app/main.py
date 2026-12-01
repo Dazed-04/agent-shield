@@ -34,12 +34,15 @@ from app.schemas import (
     ChatRequest,
     ChatResponse,
     GrantLeaseRequest,
+    GuardOutputRequest,
+    GuardToolRequest,
     ResolveApprovalRequest,
 )
 from app.shield import (
     jailbreak_detector,
     response_scanner,
     screen_inbound,
+    screen_tool_output,
     tool_monitor,
 )
 
@@ -573,6 +576,12 @@ def resolve_approval(req: ResolveApprovalRequest, db: DbSession, admin: Admin) -
     if req.action == "APPROVE" and pending is not None:
         log.final_response, follow_up = _resume_agent(db, log, pending, tool_calls if edit_log else None)
         decision_label = "AUTHORIZED"
+    elif req.action == "APPROVE" and (log.triggered_detectors or {}).get("origin") == "sdk":
+        # The tool lives in the caller's process: the gateway records the decision, the SDK runs it.
+        for call in tool_calls:
+            tool_monitor.record_invocation(log.thread_id, call.get("name", ""))
+        log.final_response = "Authorized. The calling application will run the tool."
+        decision_label = "AUTHORIZED"
     elif req.action == "APPROVE":
         outputs: list[str] = []
         for call in tool_calls:
@@ -611,6 +620,69 @@ def resolve_approval(req: ResolveApprovalRequest, db: DbSession, admin: Admin) -
         "edited": bool(edit_log),
         "follow_up_log_id": follow_up,
     }
+
+
+# --------------------------------------------------------------------------- SDK / guard API
+def _final_args(log: SecurityAuditLog) -> dict[str, Any]:
+    """The arguments the caller may run: the reviewer's edit if there was one, else what was asked."""
+    calls = log.tool_calls_attempted or [{}]
+    for e in (log.triggered_detectors or {}).get("approval_edits", []):
+        if e.get("index") == 0:
+            return dict(e["after"])
+    return dict(calls[0].get("args") or {})
+
+
+@app.post("/api/guard/tool")
+def guard_tool(req: GuardToolRequest, db: DbSession, principal: User) -> dict[str, Any]:
+    """Judge one tool call made by an external agent framework, under the caller's role, and audit it."""
+    if len(json.dumps(req.args, default=str)) > MAX_PROMPT_CHARS:
+        raise HTTPException(422, "Tool arguments are too large.")
+    role = (req.role or "Standard Users") if is_development() else principal.role
+    thread = req.thread_id or f"sdk-{principal.user}"
+    verdict = tool_monitor.inspect(req.tool_name, req.args, thread, role, None)  # unknown tools fall to the role's default policy
+    action = str(verdict["action"])
+    call = {"name": req.tool_name, "args": req.args, "id": uuid.uuid4().hex[:12], "type": "tool_call"}
+    log = SecurityAuditLog(
+        thread_id=thread, user_id=principal.user, role=role, prompt=f"[SDK tool call] {req.tool_name}",
+        risk_score=float(verdict["score"]), decision=action, justification="; ".join(verdict["reasons"]) or action,
+        triggered_detectors={"origin": "sdk"}, tool_calls_attempted=[call],
+        status="PENDING_REVIEW" if action == "APPROVE" else "COMPLETED",
+        final_response="Held for human review." if action == "APPROVE" else None,
+    )
+    db.add(log)
+    db.commit()
+    db.refresh(log)
+    if action in ("ALLOW", "WARN"):
+        if verdict.get("uses_lease"):
+            tool_monitor.consume_lease(thread, req.tool_name)
+        tool_monitor.record_invocation(thread, req.tool_name)
+    _push_state(db)
+    return {
+        "action": action, "score": verdict["score"], "reasons": verdict["reasons"], "audit_id": log.id,
+        "approval_id": log.id if action == "APPROVE" else None,
+    }
+
+
+@app.get("/api/guard/tool/{audit_id}")
+def guard_tool_status(audit_id: int, db: DbSession, principal: User) -> dict[str, Any]:
+    """Poll a held call. The requester (or an administrator) learns whether to run it, and with which arguments."""
+    log = _scope(db.query(SecurityAuditLog), principal).filter(SecurityAuditLog.id == audit_id).first()
+    if not log or (log.triggered_detectors or {}).get("origin") != "sdk":
+        raise HTTPException(404, "No such SDK request.")
+    status = {"PENDING_REVIEW": "PENDING", "APPROVED": "APPROVED", "REJECTED": "REJECTED"}.get(str(log.status), "COMPLETED")
+    approved = status == "APPROVED"
+    return {
+        "status": status, "action": log.decision, "resolved_by": log.resolved_by,
+        "args": _final_args(log) if approved else None,
+        "edited": bool((log.triggered_detectors or {}).get("approval_edits")) if approved else False,
+    }
+
+
+@app.post("/api/guard/output")
+def guard_tool_output(req: GuardOutputRequest, principal: User) -> dict[str, Any]:
+    """Screen a tool's result (secret redaction + indirect-injection quarantine) before anything reads it."""
+    r = screen_tool_output(req.tool_name, req.text)
+    return {"text": r.text, "action": r.action, "quarantined": r.quarantined, "score": r.score, "notes": r.notes}
 
 
 @app.post("/api/session/grant-lease")

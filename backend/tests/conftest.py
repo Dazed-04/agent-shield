@@ -18,13 +18,13 @@ with open(os.environ["AGENT_SHIELD_USERS_FILE"], "w") as f:
     json.dump(
         {
             "api_keys": {
-                ADMIN_KEY: {"user": "alice", "role": "Domain Admins", "allowed_interfaces": ["web", "cli"], "enabled": True},
-                DS_KEY: {"user": "dave", "role": "Data Science", "allowed_interfaces": ["web"], "enabled": True},
+                ADMIN_KEY: {"user": "alice", "role": "Domain Admins", "allowed_interfaces": ["web", "cli", "sdk"], "enabled": True},
+                DS_KEY: {"user": "dave", "role": "Data Science", "allowed_interfaces": ["web", "sdk"], "enabled": True},
                 "REPLACE_ME_ADMIN_KEY": {"user": "evil", "role": "Domain Admins", "allowed_interfaces": ["web"], "enabled": True},
             },
             "api_key_hashes": {
-                hashlib.sha256(STD_KEY.encode()).hexdigest(): {"user": "sam", "role": "Standard Users", "allowed_interfaces": ["web"], "enabled": True},
-                hashlib.sha256(STD2_KEY.encode()).hexdigest(): {"user": "sue", "role": "Standard Users", "allowed_interfaces": ["web"], "enabled": True},
+                hashlib.sha256(STD_KEY.encode()).hexdigest(): {"user": "sam", "role": "Standard Users", "allowed_interfaces": ["web", "sdk"], "enabled": True},
+                hashlib.sha256(STD2_KEY.encode()).hexdigest(): {"user": "sue", "role": "Standard Users", "allowed_interfaces": ["web", "sdk"], "enabled": True},
             },
         },
         f,

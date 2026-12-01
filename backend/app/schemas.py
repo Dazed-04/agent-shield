@@ -47,3 +47,22 @@ class GrantLeaseRequest(BaseModel):
     tool_name: str = Field(max_length=64)
     max_uses: int = Field(default=3, ge=1, le=20)
     duration_seconds: int = Field(default=600, ge=1, le=3600)
+
+
+_NAME = r"^[\w\-.:]+$"
+
+
+class GuardToolRequest(BaseModel):
+    """A tool call an external application is about to make, to be judged before it runs."""
+
+    tool_name: str = Field(min_length=1, max_length=64, pattern=_NAME)
+    args: dict[str, Any] = Field(default_factory=dict, max_length=50)
+    thread_id: str | None = Field(default=None, max_length=64, pattern=_NAME)
+    role: str | None = Field(default=None, max_length=64)  # development mode only; production uses the key's role
+
+
+class GuardOutputRequest(BaseModel):
+    """What a tool returned, to be screened before the model (or user) sees it."""
+
+    tool_name: str = Field(min_length=1, max_length=64, pattern=_NAME)
+    text: str = Field(max_length=MAX_PROMPT_CHARS * 2)

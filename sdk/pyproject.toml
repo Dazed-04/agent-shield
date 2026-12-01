@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-shield-sdk"
+version = "0.1.0"
+description = "Guard any agent's tool calls with an Agent Shield gateway: policy checks, human approval and output screening."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["httpx>=0.27"]
+
+[tool.setuptools]
+packages = ["agent_shield_sdk"]

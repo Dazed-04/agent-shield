@@ -12,7 +12,8 @@ services:
     environment:
       # Secure by default. Set SECURITY_ENV=development in backend/.env for local demos.
       SECURITY_ENV: ${SECURITY_ENV:-production}
-      DATABASE_URL: sqlite:////app/data/agentshield.db
+      # SQLite by default. For Postgres: run with `--profile postgres` and set DATABASE_URL (see README).
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////app/data/agentshield.db}
       THREAT_VECTORS_PATH: /app/data/threat_vectors.json   # learned phrases need a writable volume
     volumes:
       - ./sandbox:/app/sandbox
@@ -26,3 +27,29 @@ services:
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
+
+  # Optional: `POSTGRES_PASSWORD=... docker compose --profile postgres up`, with
+  # DATABASE_URL=postgresql+psycopg2://shield:<password>@postgres:5432/agentshield for the gateway.
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    container_name: agent-shield-postgres
+    environment:
+      POSTGRES_USER: shield
+      POSTGRES_DB: agentshield
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}   # the image refuses to start without one
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shield -d agentshield"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]   # what the postgres entrypoint needs
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  pgdata:

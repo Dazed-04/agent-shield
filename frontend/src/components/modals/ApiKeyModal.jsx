@@ -19,7 +19,7 @@ export default function ApiKeyModal({ open, error, onSubmit }) {
           <KeyRound className="h-5 w-5 text-emerald-400" />
           <h2 className="text-lg font-semibold">Authentication required</h2>
         </div>
-        <p className="mb-4 text-sm text-slate-400">
+        <p className="mb-4 text-[15px] text-slate-400">
           This gateway is running in production mode. Enter your API key to
           continue. Your role and permissions are bound to the key on the
           server.
@@ -31,12 +31,12 @@ export default function ApiKeyModal({ open, error, onSubmit }) {
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="API key"
-          className="mb-3 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-500"
+          className="mb-3 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-[15px] text-slate-100 outline-none focus:border-emerald-500"
         />
-        {error && <p className="mb-3 text-sm text-rose-400">{error}</p>}
+        {error && <p className="mb-3 text-[15px] text-rose-400">{error}</p>}
         <button
           type="submit"
-          className="w-full rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-500"
+          className="w-full rounded-lg bg-emerald-600 px-3 py-2 text-[15px] font-medium text-white hover:bg-emerald-500"
         >
           Continue
         </button>

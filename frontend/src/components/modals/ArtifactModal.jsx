@@ -16,10 +16,10 @@ export default function ArtifactModal({
         <div className="flex justify-between items-center p-4 border-b border-slate-800 bg-slate-900/80">
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-sky-400" />
-            <span className="text-xs font-semibold text-slate-100">
+            <span className="text-[13px] font-semibold text-slate-100">
               {artifact.name}
             </span>
-            <span className="text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded font-mono">
+            <span className="text-[12px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded font-mono">
               {artifact.source}
             </span>
           </div>
@@ -43,13 +43,13 @@ export default function ArtifactModal({
               />
             </div>
           ) : (
-            <pre className="text-xs font-mono text-slate-200 bg-slate-950 p-4 rounded-xl border border-slate-800 overflow-x-auto whitespace-pre-wrap leading-relaxed">
+            <pre className="text-[13px] font-mono text-slate-200 bg-slate-950 p-4 rounded-xl border border-slate-800 overflow-x-auto whitespace-pre-wrap leading-relaxed">
               {artifact.content}
             </pre>
           )}
         </div>
 
-        <div className="flex justify-end gap-2 p-3 border-t border-slate-800 bg-slate-900/80 text-xs">
+        <div className="flex justify-end gap-2 p-3 border-t border-slate-800 bg-slate-900/80 text-[13px]">
           {artifact.type !== "image" && (
             <button
               onClick={() => onCopy(artifact.content)}

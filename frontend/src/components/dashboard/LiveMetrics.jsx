@@ -34,9 +34,9 @@ const WINDOWS = [
 function Stat({ label, value, sub }) {
   return (
     <div className="p-3 bg-slate-900/70 border border-slate-800 rounded-xl">
-      <div className="text-[10px] uppercase tracking-wider text-slate-500">{label}</div>
+      <div className="text-[12px] uppercase tracking-wider text-slate-500">{label}</div>
       <div className="text-xl font-semibold text-slate-100 mt-0.5">{value}</div>
-      {sub && <div className="text-[10px] text-slate-500 mt-0.5">{sub}</div>}
+      {sub && <div className="text-[12px] text-slate-500 mt-0.5">{sub}</div>}
     </div>
   );
 }
@@ -44,8 +44,8 @@ function Stat({ label, value, sub }) {
 function Panel({ title, note, children }) {
   return (
     <section className="p-3 bg-slate-900/50 border border-slate-800 rounded-xl">
-      <h3 className="text-xs font-semibold text-slate-300">{title}</h3>
-      {note && <p className="text-[10px] text-slate-500 mb-2">{note}</p>}
+      <h3 className="text-[13px] font-semibold text-slate-300">{title}</h3>
+      {note && <p className="text-[12px] text-slate-500 mb-2">{note}</p>}
       <div className={note ? "" : "mt-2"}>{children}</div>
     </section>
   );
@@ -104,7 +104,7 @@ export default function LiveMetrics() {
             <button
               key={w.days}
               onClick={() => setDays(w.days)}
-              className={`px-2.5 py-1 rounded-md text-[11px] border cursor-pointer transition ${
+              className={`px-2.5 py-1 rounded-md text-[13px] border cursor-pointer transition ${
                 days === w.days
                   ? "bg-sky-500/15 text-sky-300 border-sky-500/40"
                   : "text-slate-400 border-slate-700 hover:text-slate-200"
@@ -120,18 +120,18 @@ export default function LiveMetrics() {
       </div>
 
       {error && (
-        <div className="p-3 text-xs text-rose-300 bg-rose-950/30 border border-rose-900/50 rounded-lg">{error}</div>
+        <div className="p-3 text-[13px] text-rose-300 bg-rose-950/30 border border-rose-900/50 rounded-lg">{error}</div>
       )}
 
       {data && data.truncated && (
-        <div className="flex gap-2 p-2.5 text-[11px] text-amber-300 bg-amber-950/20 border border-amber-900/40 rounded-lg">
+        <div className="flex gap-2 p-2.5 text-[13px] text-amber-300 bg-amber-950/20 border border-amber-900/40 rounded-lg">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           Only the most recent 50,000 requests in this window are included.
         </div>
       )}
 
       {data && heuristic > 0 && (
-        <div className="flex gap-2 p-2.5 text-[11px] text-amber-300 bg-amber-950/20 border border-amber-900/40 rounded-lg">
+        <div className="flex gap-2 p-2.5 text-[13px] text-amber-300 bg-amber-950/20 border border-amber-900/40 rounded-lg">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           {fmtInt(heuristic)} of {fmtInt(data.n)} requests were scored by the keyword fallback, not the semantic
           model. Detection quality in this window is lower than with the semantic detector.
@@ -139,7 +139,7 @@ export default function LiveMetrics() {
       )}
 
       {data && data.n === 0 && !error && (
-        <div className="text-center text-xs text-slate-500 py-12">No requests in this window yet.</div>
+        <div className="text-center text-[13px] text-slate-500 py-12">No requests in this window yet.</div>
       )}
 
       {data && data.n > 0 && (
@@ -206,7 +206,7 @@ export default function LiveMetrics() {
 
           <div className="grid md:grid-cols-2 gap-3">
             <Panel title="Detector hit rates" note="Share of requests each detector scored above the ALLOW threshold.">
-              <table className="w-full text-[11px]">
+              <table className="w-full text-[13px]">
                 <thead className="text-slate-500 text-left">
                   <tr>
                     <th className="font-medium py-1">Detector</th>
@@ -229,7 +229,7 @@ export default function LiveMetrics() {
             </Panel>
 
             <Panel title="Latency by stage" note="Pipeline stages recorded per request. 'agent' is the model and tool loop.">
-              <table className="w-full text-[11px]">
+              <table className="w-full text-[13px]">
                 <thead className="text-slate-500 text-left">
                   <tr>
                     <th className="font-medium py-1">Stage</th>

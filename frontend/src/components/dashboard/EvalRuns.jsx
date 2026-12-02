@@ -13,7 +13,7 @@ function Pill({ children, tone = "slate" }) {
     amber: "bg-amber-500/10 text-amber-300 border-amber-500/30",
     sky: "bg-sky-500/10 text-sky-300 border-sky-500/30",
   };
-  return <span className={`px-1.5 py-0.5 rounded border text-[10px] font-mono ${tones[tone]}`}>{children}</span>;
+  return <span className={`px-1.5 py-0.5 rounded border text-[12px] font-mono ${tones[tone]}`}>{children}</span>;
 }
 
 export default function EvalRuns() {
@@ -63,13 +63,13 @@ export default function EvalRuns() {
   }, [selected]);
 
   if (error)
-    return <div className="p-3 text-xs text-rose-300 bg-rose-950/30 border border-rose-900/50 rounded-lg">{error}</div>;
+    return <div className="p-3 text-[13px] text-rose-300 bg-rose-950/30 border border-rose-900/50 rounded-lg">{error}</div>;
 
   if (runs && runs.length === 0)
     return (
-      <div className="text-xs text-slate-400 space-y-2 py-8 text-center">
+      <div className="text-[13px] text-slate-400 space-y-2 py-8 text-center">
         <div>No evaluation runs on this server yet.</div>
-        <code className="block text-[11px] text-slate-300 bg-slate-900 border border-slate-800 rounded p-2 w-fit mx-auto">
+        <code className="block text-[13px] text-slate-300 bg-slate-900 border border-slate-800 rounded p-2 w-fit mx-auto">
           python -m evaluation scan &amp;&amp; python -m evaluation report &lt;run&gt;
         </code>
       </div>
@@ -81,7 +81,7 @@ export default function EvalRuns() {
         <select
           value={selected ?? ""}
           onChange={(e) => setSelected(e.target.value || null)}
-          className="flex-1 bg-slate-900 border border-slate-700 rounded-md text-[11px] text-slate-200 p-1.5 font-mono"
+          className="flex-1 bg-slate-900 border border-slate-700 rounded-md text-[13px] text-slate-200 p-1.5 font-mono"
         >
           {(runs || []).map((r) => (
             <option key={r.run_id} value={r.run_id} disabled={!r.has_report}>
@@ -109,7 +109,7 @@ export default function EvalRuns() {
           </div>
 
           {detail.jailbreak_mode === "heuristic" && (
-            <div className="flex gap-2 p-2.5 text-[11px] text-amber-300 bg-amber-950/20 border border-amber-900/40 rounded-lg">
+            <div className="flex gap-2 p-2.5 text-[13px] text-amber-300 bg-amber-950/20 border border-amber-900/40 rounded-lg">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               This run used the keyword fallback, not the semantic model. Re-run with embeddings enabled before quoting
               these numbers.

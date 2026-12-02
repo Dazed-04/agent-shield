@@ -33,7 +33,7 @@ export default function InspectorDrawer({
       }`}
     >
       <div className="flex items-center justify-between pb-3 border-b border-slate-800 min-w-[280px]">
-        <span className="text-xs font-bold text-white uppercase tracking-wider">
+        <span className="text-[13px] font-bold text-white uppercase tracking-wider">
           Workspace Inspector
         </span>
         <Tooltip>
@@ -48,7 +48,7 @@ export default function InspectorDrawer({
 
       {availableModels.length > 0 && (
         <div className="mt-3 min-w-[280px] space-y-1">
-          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider px-1">
+          <span className="text-[12px] font-semibold text-slate-400 uppercase tracking-wider px-1">
             Active AI Provider
           </span>
           <div className="w-full">
@@ -68,7 +68,7 @@ export default function InspectorDrawer({
       <div className="flex bg-slate-900/90 p-1 rounded-xl border border-slate-800 gap-1 my-3 min-w-[280px]">
         <button
           onClick={() => onTabChange("artifacts")}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
+          className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[13px] font-semibold rounded-lg transition cursor-pointer ${
             activeTab === "artifacts"
               ? "bg-slate-800 text-sky-300 shadow-sm"
               : "text-slate-400 hover:text-slate-200"
@@ -77,7 +77,7 @@ export default function InspectorDrawer({
           <Package className="w-3.5 h-3.5" />
           <span>Artifacts</span>
           {artifacts.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-full bg-slate-700 text-slate-300 text-[10px] font-mono">
+            <span className="px-1.5 py-0.2 rounded-full bg-slate-700 text-slate-300 text-[12px] font-mono">
               {artifacts.length}
             </span>
           )}
@@ -85,7 +85,7 @@ export default function InspectorDrawer({
 
         <button
           onClick={() => onTabChange("review")}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
+          className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[13px] font-semibold rounded-lg transition cursor-pointer ${
             activeTab === "review"
               ? "bg-slate-800 text-orange-300 shadow-sm"
               : "text-slate-400 hover:text-slate-200"
@@ -94,7 +94,7 @@ export default function InspectorDrawer({
           <ShieldAlert className="w-3.5 h-3.5" />
           <span>Review Queue</span>
           {pendingApprovals.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-full bg-orange-500/30 text-orange-200 text-[10px] font-mono font-bold animate-pulse">
+            <span className="px-1.5 py-0.2 rounded-full bg-orange-500/30 text-orange-200 text-[12px] font-mono font-bold animate-pulse">
               {pendingApprovals.length}
             </span>
           )}
@@ -104,13 +104,13 @@ export default function InspectorDrawer({
       {activeTab === "artifacts" && (
         <div className="flex-1 overflow-y-auto min-w-[280px] space-y-3">
           <div className="flex justify-between items-center px-1">
-            <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+            <span className="text-[12px] font-semibold text-slate-400 uppercase tracking-wider">
               Session Files
             </span>
             {artifacts.length > 0 && (
               <button
                 onClick={onDownloadAllArtifacts}
-                className="flex items-center gap-1 text-[10px] text-sky-400 hover:text-sky-300 font-medium cursor-pointer"
+                className="flex items-center gap-1 text-[12px] text-sky-400 hover:text-sky-300 font-medium cursor-pointer"
               >
                 <FileArchive className="w-3 h-3" />
                 <span>Download All</span>
@@ -119,7 +119,7 @@ export default function InspectorDrawer({
           </div>
 
           {artifacts.length === 0 ? (
-            <div className="text-center text-slate-500 text-xs py-16 px-4">
+            <div className="text-center text-slate-500 text-[13px] py-16 px-4">
               <Package className="w-7 h-7 mx-auto mb-2 text-slate-600 opacity-60" />
               No artifacts or code snippets generated yet.
             </div>
@@ -142,7 +142,7 @@ export default function InspectorDrawer({
                       <FileText className="w-6 h-6 text-sky-400" />
                     )}
                   </div>
-                  <span className="text-[11px] font-medium text-slate-300 group-hover:text-sky-300 truncate w-full px-1">
+                  <span className="text-[13px] font-medium text-slate-300 group-hover:text-sky-300 truncate w-full px-1">
                     {art.name}
                   </span>
                 </div>
@@ -154,11 +154,11 @@ export default function InspectorDrawer({
 
       {activeTab === "review" && (
         <div className="flex-1 overflow-y-auto space-y-2 min-w-[280px]">
-          <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider px-1">
+          <div className="text-[12px] font-semibold text-slate-400 uppercase tracking-wider px-1">
             Pending Actions
           </div>
           {pendingApprovals.length === 0 ? (
-            <div className="text-center text-slate-500 text-xs py-16 px-4">
+            <div className="text-center text-slate-500 text-[13px] py-16 px-4">
               <Check className="w-6 h-6 mx-auto mb-2 text-slate-600" />
               No actions currently held for review.
             </div>
@@ -170,19 +170,19 @@ export default function InspectorDrawer({
                 <div
                   key={item.id}
                   onClick={() => onSelectApproval(item)}
-                  className="p-2.5 bg-slate-900/90 hover:bg-slate-850 rounded-xl border border-orange-500/30 hover:border-orange-500/60 transition cursor-pointer text-xs space-y-1 shadow-sm group"
+                  className="p-2.5 bg-slate-900/90 hover:bg-slate-850 rounded-xl border border-orange-500/30 hover:border-orange-500/60 transition cursor-pointer text-[13px] space-y-1 shadow-sm group"
                 >
-                  <div className="flex justify-between items-center font-mono text-[10px]">
+                  <div className="flex justify-between items-center font-mono text-[12px]">
                     <span className="text-slate-400">Audit #{item.id}</span>
                     <span className="text-orange-400 font-bold bg-orange-500/10 px-1.5 py-0.5 rounded border border-orange-500/20">
                       Risk: {item.risk_score}
                     </span>
                   </div>
-                  <div className="font-semibold text-slate-200 group-hover:text-sky-300 flex items-center gap-1.5 text-xs truncate">
+                  <div className="font-semibold text-slate-200 group-hover:text-sky-300 flex items-center gap-1.5 text-[13px] truncate">
                     <Terminal className="w-3.5 h-3.5 text-orange-400 flex-shrink-0" />
                     <span>{toolName}</span>
                   </div>
-                  <div className="flex justify-between items-center text-[10px] text-slate-500 pt-0.5">
+                  <div className="flex justify-between items-center text-[12px] text-slate-500 pt-0.5">
                     <span>Click to inspect</span>
                     <span className="group-hover:text-sky-400 font-mono">
                       Review ↗

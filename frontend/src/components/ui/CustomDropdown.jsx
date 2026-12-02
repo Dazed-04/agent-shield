@@ -29,14 +29,14 @@ export default function CustomDropdown({
       <Tooltip text={isOpen ? "" : tooltipText} position="bottom">
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer ${
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[13px] font-medium transition cursor-pointer ${
             isOpen
               ? "bg-slate-800 border-sky-500/50 text-white"
               : "bg-slate-900 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700"
           }`}
         >
           {Icon && <Icon className="w-3.5 h-3.5 text-sky-400 flex-shrink-0" />}
-          <span className="truncate max-w-[130px] text-[11px]">
+          <span className="truncate max-w-[130px] text-[13px]">
             {selectedOption?.label || value}
           </span>
           <ChevronDown
@@ -54,7 +54,7 @@ export default function CustomDropdown({
                 onChange(opt.value);
                 setIsOpen(false);
               }}
-              className={`px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition flex items-center justify-between ${
+              className={`px-2.5 py-1.5 rounded-lg text-[13px] cursor-pointer transition flex items-center justify-between ${
                 opt.value === value
                   ? "bg-sky-500/15 text-sky-300 font-semibold"
                   : "text-slate-300 hover:bg-slate-800/60 hover:text-white"

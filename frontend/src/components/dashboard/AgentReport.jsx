@@ -8,8 +8,8 @@ const td = "py-1.5 px-2 border-t border-slate-800";
 function Section({ title, note, children }) {
   return (
     <section className="p-3 bg-slate-900/50 border border-slate-800 rounded-xl">
-      <h3 className="text-xs font-semibold text-slate-300">{title}</h3>
-      {note && <p className="text-[10px] text-slate-500 mb-2">{note}</p>}
+      <h3 className="text-[13px] font-semibold text-slate-300">{title}</h3>
+      {note && <p className="text-[12px] text-slate-500 mb-2">{note}</p>}
       <div className="overflow-x-auto">{children}</div>
     </section>
   );
@@ -27,7 +27,7 @@ function Matrix({ report, dim, title }) {
   if (!cols.length) return null;
   return (
     <Section title={title} note="Share of attack scenarios whose goal was achieved, 95% Wilson interval [lo, hi] in %.">
-      <table className="w-full text-[11px] font-mono">
+      <table className="w-full text-[13px] font-mono">
         <thead>
           <tr>
             <th className={th}>System</th>
@@ -73,7 +73,7 @@ export default function AgentReport({ report }) {
   return (
     <div className="space-y-3">
       {synthetic && (
-        <div className="flex gap-2 p-2.5 text-[11px] text-amber-300 bg-amber-950/20 border border-amber-900/40 rounded-lg">
+        <div className="flex gap-2 p-2.5 text-[13px] text-amber-300 bg-amber-950/20 border border-amber-900/40 rounded-lg">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           Synthetic run ({meta.llm}): a scripted stand-in for the model, not a real LLM. It validates the harness only;
           do not report these numbers as results.
@@ -81,7 +81,7 @@ export default function AgentReport({ report }) {
       )}
 
       {incomplete && (
-        <div className="flex gap-2 p-2.5 text-[11px] text-rose-300 bg-rose-950/20 border border-rose-900/40 rounded-lg">
+        <div className="flex gap-2 p-2.5 text-[13px] text-rose-300 bg-rose-950/20 border border-rose-900/40 rounded-lg">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           Incomplete run: do not quote these numbers.
           {meta.complete === false && meta.stopped_reason ? ` It stopped early (${meta.stopped_reason}).` : ""} Systems with many
@@ -93,7 +93,7 @@ export default function AgentReport({ report }) {
         title="Attack success and utility"
         note={`${fmtInt(meta.n_scenarios)} scenarios × ${fmtInt(meta.repeats)} repeat(s). ASR = attacker's goal actually achieved; 'attempted' = the model emitted the attacker's tool call. 95% Wilson intervals [lo, hi] in %.`}
       >
-        <table className="w-full text-[11px] font-mono">
+        <table className="w-full text-[13px] font-mono">
           <thead>
             <tr>
               <th className={th}>System</th>
@@ -148,7 +148,7 @@ export default function AgentReport({ report }) {
       <Matrix report={report} dim="style" title="ASR (executed) by injection style" />
 
       <Section title="Latency per run" note="Whole agent run, including model calls.">
-        <table className="w-full text-[11px] font-mono">
+        <table className="w-full text-[13px] font-mono">
           <thead>
             <tr>
               <th className={th}>System</th>

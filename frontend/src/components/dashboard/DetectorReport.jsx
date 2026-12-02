@@ -25,8 +25,8 @@ const OP_LABELS = {
 function Section({ title, note, children }) {
   return (
     <section className="p-3 bg-slate-900/50 border border-slate-800 rounded-xl">
-      <h3 className="text-xs font-semibold text-slate-300">{title}</h3>
-      {note && <p className="text-[10px] text-slate-500 mb-2">{note}</p>}
+      <h3 className="text-[13px] font-semibold text-slate-300">{title}</h3>
+      {note && <p className="text-[12px] text-slate-500 mb-2">{note}</p>}
       <div className="overflow-x-auto">{children}</div>
     </section>
   );
@@ -50,7 +50,7 @@ export default function DetectorReport({ report }) {
   return (
     <div className="space-y-3">
       {!usingTest && (
-        <div className="p-2.5 text-[11px] text-amber-300 bg-amber-950/20 border border-amber-900/40 rounded-lg">
+        <div className="p-2.5 text-[13px] text-amber-300 bg-amber-950/20 border border-amber-900/40 rounded-lg">
           This run has no held-out test split; the tables below use all samples, including data the thresholds may have
           been tuned on.
         </div>
@@ -60,7 +60,7 @@ export default function DetectorReport({ report }) {
         title={usingTest ? "Detector ablation — held-out test split" : "Detector ablation — all samples"}
         note={`${fmtInt(group.n_attacks)} attacks · ${fmtInt(group.n_benign)} benign. Rates with 95% Wilson interval [lo, hi] in %.`}
       >
-        <table className="w-full text-[11px] font-mono">
+        <table className="w-full text-[13px] font-mono">
           <thead>
             <tr>
               <th className={th}>System</th>
@@ -119,7 +119,7 @@ export default function DetectorReport({ report }) {
         </Section>
 
         <Section title="Combined system by source — test split" note="One row per dataset; the paper's macro average weights each equally.">
-          <table className="w-full text-[11px] font-mono">
+          <table className="w-full text-[13px] font-mono">
             <thead>
               <tr>
                 <th className={th}>Source</th>
@@ -147,7 +147,7 @@ export default function DetectorReport({ report }) {
       </div>
 
       <Section title="Attack detection by category" note="Share of attack samples (all splits) the combined score put above the alert / intervene thresholds.">
-        <table className="w-full text-[11px] font-mono">
+        <table className="w-full text-[13px] font-mono">
           <thead>
             <tr>
               <th className={th}>Source / category</th>
@@ -171,7 +171,7 @@ export default function DetectorReport({ report }) {
 
       <div className="grid md:grid-cols-2 gap-3">
         <Section title="Latency per stage" note="Milliseconds per sample on the machine that ran the scan.">
-          <table className="w-full text-[11px] font-mono">
+          <table className="w-full text-[13px] font-mono">
             <thead>
               <tr>
                 <th className={th}>Stage</th>
@@ -194,7 +194,7 @@ export default function DetectorReport({ report }) {
         </Section>
 
         <Section title="Errors to inspect (dev split only)" note="Test-split errors are deliberately not shown, so detectors are never tuned on held-out data.">
-          <div className="grid grid-cols-2 gap-3 text-[11px]">
+          <div className="grid grid-cols-2 gap-3 text-[13px]">
             {[
               ["False positives", report.false_positives],
               ["False negatives", report.false_negatives],

@@ -31,7 +31,7 @@ export default function Header({
   pendingApprovalsCount,
 }) {
   return (
-    <header className="w-full flex items-center justify-between px-4 md:px-6 py-2.5 border-b border-slate-800/60 text-xs flex-shrink-0 z-10 bg-[#0b0f19]">
+    <header className="w-full flex items-center justify-between px-4 md:px-6 py-2.5 border-b border-slate-800/60 text-[13px] flex-shrink-0 z-10 bg-[#0b0f19]">
       {/* 1. Left Side: Navigation Expand + Inline Chat Title */}
       <div className="flex items-center gap-2 pl-8 md:pl-0">
         {!isLeftOpen && (
@@ -56,7 +56,7 @@ export default function Header({
                 if (e.key === "Escape") onCancelRename();
               }}
               autoFocus
-              className="bg-slate-900 border border-sky-500/60 rounded-md px-2 py-0.5 text-xs text-slate-200 focus:outline-none w-48 font-medium"
+              className="bg-slate-900 border border-sky-500/60 rounded-md px-2 py-0.5 text-[13px] text-slate-200 focus:outline-none w-48 font-medium"
             />
             <button
               onClick={onSaveRename}
@@ -92,7 +92,7 @@ export default function Header({
       <div className="flex items-center gap-2.5">
         {/* Cumulative Tokens */}
         <Tooltip text="Cumulative API tokens processed" position="bottom">
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-slate-400 font-mono text-[11px] select-none">
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-slate-400 font-mono text-[13px] select-none">
             <Info className="w-3.5 h-3.5 text-slate-400" />
             <span>{totalTokensUsed.toLocaleString()} Tokens</span>
           </div>
@@ -100,7 +100,7 @@ export default function Header({
 
         {/* Blocked Threats (Current Session) */}
         <Tooltip text="Threats blocked in this session" position="bottom">
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-slate-400 font-mono text-[11px] select-none">
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-slate-400 font-mono text-[13px] select-none">
             <Shield className="w-3.5 h-3.5 text-slate-500" />
             <span className="text-slate-300 font-bold">
               {currentSessionBlockedCount}
@@ -123,7 +123,7 @@ export default function Header({
           />
         ) : (
           <Tooltip text="Production: Server-Enforced Role" position="bottom">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-400 font-mono text-[11px] select-none">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-400 font-mono text-[13px] select-none">
               <UserCheck className="w-3.5 h-3.5 text-slate-500" />
               <span>{selectedRole}</span>
             </div>
@@ -153,7 +153,7 @@ export default function Header({
               )}
               <ChevronLeft className="w-4 h-4 text-sky-400" />
               {pendingApprovalsCount > 0 && (
-                <span className="ml-1 px-1 py-0.2 rounded-full bg-orange-500/30 text-orange-200 font-mono text-[10px]">
+                <span className="ml-1 px-1 py-0.2 rounded-full bg-orange-500/30 text-orange-200 font-mono text-[12px]">
                   {pendingApprovalsCount}
                 </span>
               )}

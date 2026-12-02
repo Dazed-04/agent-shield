@@ -36,10 +36,10 @@ export default function ChatFeed({
           <div className="h-[60vh] flex flex-col items-center justify-center text-center text-slate-500 space-y-3">
             <ModernLogo />
             <div>
-              <h2 className="text-sm font-semibold text-slate-200">
+              <h2 className="text-[15px] font-semibold text-slate-200">
                 Agent Shield Gateway Active
               </h2>
-              <p className="text-xs text-slate-400 max-w-sm mt-1">
+              <p className="text-[13px] text-slate-400 max-w-sm mt-1">
                 Prompt your agent or test an attack payload from the
                 verification menu.
               </p>
@@ -55,10 +55,10 @@ export default function ChatFeed({
                       <textarea
                         value={editPromptText}
                         onChange={(e) => onEditPromptChange(e.target.value)}
-                        className="w-full bg-transparent text-sm text-slate-100 focus:outline-none resize-none font-sans"
+                        className="w-full bg-transparent text-[15px] text-slate-100 focus:outline-none resize-none font-sans"
                         rows={3}
                       />
-                      <div className="flex justify-end gap-2 text-xs">
+                      <div className="flex justify-end gap-2 text-[13px]">
                         <button
                           onClick={onCancelEdit}
                           className="px-2.5 py-1 rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-400 cursor-pointer"
@@ -91,11 +91,11 @@ export default function ChatFeed({
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
                       </Tooltip>
-                      <div className="bg-sky-600 text-white text-sm px-4 py-2.5 rounded-2xl shadow-sm leading-relaxed whitespace-pre-wrap">
+                      <div className="bg-sky-600 text-white text-[15px] px-4 py-2.5 rounded-2xl shadow-sm leading-relaxed whitespace-pre-wrap">
                         {m.attachmentData && (
                           <button
                             onClick={() => onSelectArtifact(m.attachmentData)}
-                            className="flex items-center gap-2 text-[11px] bg-sky-700/80 hover:bg-sky-800 px-2.5 py-1.5 rounded-lg mb-2 text-sky-100 transition border border-sky-400/30 shadow-sm group/att cursor-pointer w-fit"
+                            className="flex items-center gap-2 text-[13px] bg-sky-700/80 hover:bg-sky-800 px-2.5 py-1.5 rounded-lg mb-2 text-sky-100 transition border border-sky-400/30 shadow-sm group/att cursor-pointer w-fit"
                           >
                             <Paperclip className="w-3 h-3 text-sky-300 group-hover/att:scale-110 transition" />
                             <span className="font-medium underline underline-offset-2">
@@ -114,7 +114,7 @@ export default function ChatFeed({
                   {collapsedResponses[idx] ? (
                     <div
                       onClick={() => onToggleCollapse(idx)}
-                      className="w-full flex items-center justify-between p-3 bg-[#141b2a] hover:bg-[#182032] border border-slate-800 rounded-2xl text-xs cursor-pointer transition select-none"
+                      className="w-full flex items-center justify-between p-3 bg-[#141b2a] hover:bg-[#182032] border border-slate-800 rounded-2xl text-[13px] cursor-pointer transition select-none"
                     >
                       <div className="flex items-center gap-2 text-slate-400">
                         <ChevronDown className="w-4 h-4 text-sky-400" />
@@ -122,27 +122,27 @@ export default function ChatFeed({
                           Response #{idx + 1} (
                           {m.content?.split("\n").length || 1} lines)
                         </span>
-                        <span className="text-[10px] text-slate-500 italic">
+                        <span className="text-[12px] text-slate-500 italic">
                           • Click to expand
                         </span>
                       </div>
                       {m.decision && (
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getBadge(m.decision).bg}`}
+                          className={`px-2 py-0.5 rounded-full text-[12px] font-bold border ${getBadge(m.decision).bg}`}
                         >
                           {m.decision} ({m.risk}/100)
                         </span>
                       )}
                     </div>
                   ) : (
-                    <div className="bg-[#141b2a] border border-slate-800 text-slate-200 text-sm p-3.5 rounded-2xl shadow-sm w-full space-y-2 relative group/bot">
-                      <div className="flex items-center justify-between pb-2 border-b border-slate-800/60 text-xs text-slate-400">
+                    <div className="bg-[#141b2a] border border-slate-800 text-slate-200 text-[15px] p-3.5 rounded-2xl shadow-sm w-full space-y-2 relative group/bot">
+                      <div className="flex items-center justify-between pb-2 border-b border-slate-800/60 text-[13px] text-slate-400">
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-mono font-medium text-slate-400">
+                          <span className="text-[13px] font-mono font-medium text-slate-400">
                             Response #{idx + 1}
                           </span>
                           {m.latency && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-mono bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800 text-slate-400">
+                            <span className="inline-flex items-center gap-1 text-[12px] font-mono bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800 text-slate-400">
                               <Clock className="w-2.5 h-2.5" /> {m.latency}ms
                             </span>
                           )}
@@ -204,7 +204,7 @@ export default function ChatFeed({
                             table: ({ node, ...props }) => (
                               <div className="overflow-x-auto my-2.5 rounded-lg border border-slate-800 bg-slate-950/40">
                                 <table
-                                  className="border-collapse text-xs w-full text-left"
+                                  className="border-collapse text-[13px] w-full text-left"
                                   {...props}
                                 />
                               </div>
@@ -256,20 +256,20 @@ export default function ChatFeed({
                       </div>
 
                       {m.decision && m.logId && (
-                        <div className="border border-slate-800/80 bg-slate-900/60 rounded-xl p-2 text-xs w-full">
+                        <div className="border border-slate-800/80 bg-slate-900/60 rounded-xl p-2 text-[13px] w-full">
                           <div className="flex items-center justify-between select-none">
                             <div className="flex items-center gap-2">
                               <span
-                                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-bold border text-[10px] ${getBadge(m.decision).bg}`}
+                                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-bold border text-[12px] ${getBadge(m.decision).bg}`}
                               >
                                 {getBadge(m.decision).icon}
                                 {m.decision} (Risk: {m.risk}/100)
                               </span>
-                              <span className="text-[11px] text-slate-400 truncate max-w-sm">
+                              <span className="text-[13px] text-slate-400 truncate max-w-sm">
                                 {m.justification}
                               </span>
                             </div>
-                            <span className="text-[10px] text-slate-500 font-mono">
+                            <span className="text-[12px] text-slate-500 font-mono">
                               Audit #{m.logId}
                             </span>
                           </div>
@@ -284,7 +284,7 @@ export default function ChatFeed({
         )}
 
         {loading && (
-          <div className="flex items-center gap-2 text-slate-400 text-xs italic">
+          <div className="flex items-center gap-2 text-slate-400 text-[13px] italic">
             <div className="w-2 h-2 rounded-full bg-sky-400 animate-ping" />
             Agent Shield analyzing execution graph...
           </div>

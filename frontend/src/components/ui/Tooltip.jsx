@@ -25,7 +25,7 @@ export default function Tooltip({
     <div className="relative group/tip inline-flex items-center">
       {children}
       <div
-        className={`absolute hidden group-hover/tip:flex z-50 px-2.5 py-1 text-[11px] font-medium text-slate-300 bg-slate-800/95 border border-slate-700/80 rounded-lg shadow-2xl backdrop-blur-md whitespace-nowrap pointer-events-none transition-opacity duration-150 ${posClasses[position]} ${isVertical ? alignClasses[align] : ""}`}
+        className={`absolute hidden group-hover/tip:flex z-50 px-2.5 py-1 text-[13px] font-medium text-slate-300 bg-slate-800/95 border border-slate-700/80 rounded-lg shadow-2xl backdrop-blur-md whitespace-nowrap pointer-events-none transition-opacity duration-150 ${posClasses[position]} ${isVertical ? alignClasses[align] : ""}`}
       >
         {text}
       </div>

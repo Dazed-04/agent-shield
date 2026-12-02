@@ -24,7 +24,7 @@ export default function InputBar({
     <div className="w-full px-4 md:px-6 pb-4 pt-1 flex flex-col items-center flex-shrink-0">
       <div className="w-full max-w-4xl">
         {attachedFile && (
-          <div className="flex items-center gap-2 mb-2 p-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs w-fit">
+          <div className="flex items-center gap-2 mb-2 p-1.5 bg-slate-800 border border-slate-700 rounded-lg text-[13px] w-fit">
             {attachedFile.type === "image" ? (
               <ImageIcon className="w-3.5 h-3.5 text-sky-400" />
             ) : (
@@ -72,7 +72,7 @@ export default function InputBar({
             placeholder={
               loading ? "Agent reasoning in progress..." : "Reply..."
             }
-            className="flex-1 bg-transparent text-sm text-slate-100 px-2.5 py-1.5 focus:outline-none placeholder-slate-500 resize-none max-h-40 min-h-[36px] overflow-y-auto leading-relaxed"
+            className="flex-1 bg-transparent text-[15px] text-slate-100 px-2.5 py-1.5 focus:outline-none placeholder-slate-500 resize-none max-h-40 min-h-[36px] overflow-y-auto leading-relaxed"
             rows={1}
             disabled={loading}
           />
@@ -92,7 +92,7 @@ export default function InputBar({
                 onClick={() => {
                   if ((prompt.trim() || attachedFile) && !loading) onSend();
                 }}
-                className={`flex items-center py-1 px-2.5 rounded-xl border text-[11px] font-mono transition-all duration-150 ${
+                className={`flex items-center py-1 px-2.5 rounded-xl border text-[13px] font-mono transition-all duration-150 ${
                   prompt.trim() || attachedFile
                     ? "bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold border-sky-400 cursor-pointer shadow-md"
                     : "bg-slate-800/40 hover:bg-slate-800 border-slate-800/80 hover:border-slate-700 text-slate-500 hover:text-slate-300 cursor-default"

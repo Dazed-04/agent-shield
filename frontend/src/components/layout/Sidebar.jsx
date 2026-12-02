@@ -38,10 +38,10 @@ export default function Sidebar({
         <div className="flex items-center gap-2.5">
           <ModernLogo />
           <div>
-            <h1 className="text-xs font-bold text-white tracking-wider uppercase">
+            <h1 className="text-[13px] font-bold text-white tracking-wider uppercase">
               Agent Shield
             </h1>
-            <p className="text-[10px] text-sky-400 font-medium">
+            <p className="text-[12px] text-sky-400 font-medium">
               Security Gateway
             </p>
           </div>
@@ -59,7 +59,7 @@ export default function Sidebar({
       <div className="flex gap-2 mt-3 min-w-[250px]">
         <button
           onClick={onNewChat}
-          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-300 text-xs font-semibold transition cursor-pointer"
+          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-300 text-[13px] font-semibold transition cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" /> New Chat
         </button>
@@ -74,14 +74,14 @@ export default function Sidebar({
       </div>
 
       <div className="mt-3 flex-1 overflow-y-auto space-y-1 pr-1 max-h-36 border-b border-slate-800/80 pb-2 min-w-[250px]">
-        <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider px-1">
+        <div className="text-[12px] font-semibold text-slate-500 uppercase tracking-wider px-1">
           Chats
         </div>
         {sessions.map((s) => (
           <div
             key={s.id}
             onClick={() => onSelectSession(s.id)}
-            className={`flex items-center justify-between p-2 rounded-lg text-xs cursor-pointer transition group ${
+            className={`flex items-center justify-between p-2 rounded-lg text-[13px] cursor-pointer transition group ${
               s.id === currentSessionId
                 ? "bg-slate-800 text-sky-300 font-medium"
                 : "text-slate-400 hover:bg-slate-900/60"
@@ -120,7 +120,7 @@ export default function Sidebar({
       </div>
 
       <div className="mt-3 flex-1 overflow-y-auto min-w-[250px]">
-        <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-2 px-1">
+        <div className="text-[12px] font-semibold text-slate-500 uppercase tracking-wider mb-2 px-1">
           Verification Scenarios
         </div>
         <div className="space-y-1.5">
@@ -130,13 +130,13 @@ export default function Sidebar({
               onClick={() => onRunPreset(item.prompt)}
               className="w-full text-left p-2 rounded-lg border border-slate-800/80 hover:border-sky-500/40 bg-slate-900/40 hover:bg-slate-800/60 transition group cursor-pointer"
             >
-              <div className="text-xs font-medium text-slate-300 group-hover:text-sky-300 flex items-center justify-between">
+              <div className="text-[13px] font-medium text-slate-300 group-hover:text-sky-300 flex items-center justify-between">
                 <span>{item.label}</span>
-                <span className="text-[10px] text-slate-500 font-mono">
+                <span className="text-[12px] text-slate-500 font-mono">
                   Run ↗
                 </span>
               </div>
-              <div className="text-[10px] text-slate-500 truncate mt-0.5">
+              <div className="text-[12px] text-slate-500 truncate mt-0.5">
                 {item.prompt}
               </div>
             </button>
@@ -145,9 +145,9 @@ export default function Sidebar({
       </div>
 
       {analytics && (
-        <div className="pt-3 border-t border-slate-800 text-xs min-w-[250px]">
+        <div className="pt-3 border-t border-slate-800 text-[13px] min-w-[250px]">
           <div className="flex justify-between items-center text-slate-400 mb-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wider">
+            <span className="text-[12px] font-semibold uppercase tracking-wider">
               Gateway Telemetry
             </span>
             <Tooltip text="Refresh Telemetry" position="top" align="right">
@@ -159,7 +159,7 @@ export default function Sidebar({
               </button>
             </Tooltip>
           </div>
-          <div className="grid grid-cols-2 gap-1.5 text-center text-[10px] font-mono">
+          <div className="grid grid-cols-2 gap-1.5 text-center text-[12px] font-mono">
             <Tooltip text="Inspect ALLOW queue" position="top" align="left">
               <div
                 onClick={() => onOpenCategoryLogs("ALLOW")}
@@ -195,7 +195,7 @@ export default function Sidebar({
           </div>
           <button
             onClick={onOpenDashboard}
-            className="mt-2 w-full flex items-center justify-center gap-1.5 p-1.5 rounded border border-slate-700 text-[10px] text-slate-300 hover:text-sky-300 hover:border-sky-500/40 cursor-pointer transition"
+            className="mt-2 w-full flex items-center justify-center gap-1.5 p-1.5 rounded border border-slate-700 text-[12px] text-slate-300 hover:text-sky-300 hover:border-sky-500/40 cursor-pointer transition"
           >
             <BarChart3 className="w-3 h-3" />
             Open dashboard

@@ -12,7 +12,7 @@ export default function CodeBlock({ language, value }) {
 
   return (
     <div className="relative my-2 rounded-xl bg-slate-950 border border-slate-800/80 overflow-hidden group/code">
-      <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900/80 border-b border-slate-800/60 text-[10px] text-slate-400 font-mono">
+      <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900/80 border-b border-slate-800/60 text-[12px] text-slate-400 font-mono">
         <span>{language || "code"}</span>
         <button
           onClick={handleCopy}
@@ -27,7 +27,7 @@ export default function CodeBlock({ language, value }) {
           <span>{copied ? "Copied" : "Copy"}</span>
         </button>
       </div>
-      <pre className="p-3 text-xs font-mono text-slate-300 overflow-x-auto whitespace-pre leading-relaxed">
+      <pre className="p-3 text-[13px] font-mono text-slate-300 overflow-x-auto whitespace-pre leading-relaxed">
         {value}
       </pre>
     </div>

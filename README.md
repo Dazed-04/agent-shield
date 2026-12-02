@@ -101,7 +101,7 @@ Switchable via the `SECURITY_ENV` environment variable. **The default is `produc
 - **Production Mode (default):** every protected endpoint requires an `X-API-Key`. The role is bound server-side from `users.json` and any client-claimed role is ignored. Interface entitlements (`cli` / `web`) are enforced. Approving actions, granting leases, reloading config, and reading the audit log / analytics / approval queue are **administrator-only**; ordinary users see only their own sessions and logs. Sessions are owned: user B cannot write into user A's `thread_id`.
 - **Development Mode (`SECURITY_ENV=development`):** permissive, for local debugging only. The client may declare its role and admin endpoints are open. A warning is logged at startup. Never expose this mode beyond localhost.
 
-**API keys.** `users.json` is deliberately *not* in git. Copy `backend/app/config/users.example.json` to `users.json` and replace every key. Prefer `api_key_hashes` (SHA-256) over plaintext keys; the helper commands are in the example file. Placeholder keys (`REPLACE_ME_*`) are never honoured.
+**API keys.** `users.json` is deliberately _not_ in git. Copy `backend/app/config/users.example.json` to `users.json` and replace every key. Prefer `api_key_hashes` (SHA-256) over plaintext keys; the helper commands are in the example file. Placeholder keys (`REPLACE_ME_*`) are never honoured.
 
 ### 3. Cross-Platform Real-Time Synchronization (SSE)
 
@@ -117,7 +117,7 @@ Switchable via the `SECURITY_ENV` environment variable. **The default is `produc
 - **Interactive Attachment Pills:** Clicking file pills in chat bubbles opens an on-screen preview modal with copy and download capabilities.
 - **Per-Response Collapse/Expand:** Collapses verbose responses into a clean one-line summary while retaining security badge visibility.
 - **Telemetry Bar:** Header displays cumulative estimated token counters and current-session blocked threat metrics.
-- **Security Dashboard:** *Open dashboard* in the sidebar shows live metrics from the audit log (decision mix, score distribution, detector hit rates, latency percentiles) and, for admins, saved evaluation runs with confidence intervals. See `backend/evaluation/README.md`.
+- **Security Dashboard:** _Open dashboard_ in the sidebar shows live metrics from the audit log (decision mix, score distribution, detector hit rates, latency percentiles) and, for admins, saved evaluation runs with confidence intervals. See `backend/evaluation/README.md`.
 
 ### 5. Shell-Enabled Headless CLI Client (`cli.py`)
 
@@ -219,10 +219,12 @@ agent-shield/
 ### Option A: Running with Docker (Recommended)
 
 1. **Configure Environment:**
+
    ```bash
    cp backend/.env.example backend/.env                       # add GROQ_API_KEY and/or GEMINI_API_KEYS
    cp backend/app/config/users.example.json backend/app/config/users.json   # then replace every key
    ```
+
    The container defaults to `SECURITY_ENV=production`. For a local demo without keys set `SECURITY_ENV=development` in `backend/.env`.
 
 2. **Launch the Container:**
@@ -316,32 +318,32 @@ python cli.py --key "$AGENT_SHIELD_KEY"      # or set AGENT_SHIELD_KEY / AGENT_S
 
 ## API Reference
 
-*Auth* is enforced in production mode; **Admin** = `Domain Admins` role or `is_admin: true` in `users.json`. In development mode all endpoints are open.
+_Auth_ is enforced in production mode; **Admin** = `Domain Admins` role or `is_admin: true` in `users.json`. In development mode all endpoints are open.
 
-| Method | Endpoint                      | Auth  | Description                                                           |
-| :----- | :---------------------------- | :---- | :-------------------------------------------------------------------- |
-| `POST` | `/api/chat`                   | User  | Main entry point; runs 3-layer inspection and the agent.              |
-| `GET`  | `/api/auth/verify`            | –     | Pre-flight handshake to verify API keys and interface access.         |
-| `GET`  | `/api/models`                 | –     | Model names for the UI dropdown.                                      |
-| `GET`  | `/api/providers`              | Admin | Provider status and key counts.                                       |
-| `GET`  | `/api/events/stream`          | User  | SSE stream (`?api_key=` allowed here only). Filtered per caller.      |
-| `GET`  | `/api/approvals/pending`      | Admin | Actions suspended for human authorization.                            |
-| `POST` | `/api/approvals/resolve`      | Admin | Approve/reject a held action (single-use; 409 on replay).             |
-| `POST` | `/api/guard/tool`             | User  | Judge a tool call made by an external agent (SDK); held calls join the review queue. |
-| `GET`  | `/api/guard/tool/{id}`        | User  | Poll a held SDK call; returns the reviewer's (possibly edited) arguments once approved. |
-| `POST` | `/api/guard/output`           | User  | Screen a tool's output: secret redaction and indirect-injection quarantine. |
-| `POST` | `/api/session/grant-lease`    | Admin | Scoped, usage-bounded lease that downgrades APPROVE → ALLOW.          |
-| `GET`  | `/api/sessions`               | User  | Caller's sessions (admins: all).                                      |
-| `GET`  | `/api/sessions/{id}/messages` | User  | Message history for a session the caller owns.                        |
-| `GET`  | `/api/logs`                   | User  | Audit logs (`decision`, `limit`, `offset`); non-admins see their own. |
-| `GET`  | `/api/analytics`              | User  | Aggregates: counts, avg risk, avg latency, 14-day timeline.           |
+| Method | Endpoint                      | Auth  | Description                                                                                                        |
+| :----- | :---------------------------- | :---- | :----------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/chat`                   | User  | Main entry point; runs 3-layer inspection and the agent.                                                           |
+| `GET`  | `/api/auth/verify`            | –     | Pre-flight handshake to verify API keys and interface access.                                                      |
+| `GET`  | `/api/models`                 | –     | Model names for the UI dropdown.                                                                                   |
+| `GET`  | `/api/providers`              | Admin | Provider status and key counts.                                                                                    |
+| `GET`  | `/api/events/stream`          | User  | SSE stream (`?api_key=` allowed here only). Filtered per caller.                                                   |
+| `GET`  | `/api/approvals/pending`      | Admin | Actions suspended for human authorization.                                                                         |
+| `POST` | `/api/approvals/resolve`      | Admin | Approve/reject a held action (single-use; 409 on replay).                                                          |
+| `POST` | `/api/guard/tool`             | User  | Judge a tool call made by an external agent (SDK); held calls join the review queue.                               |
+| `GET`  | `/api/guard/tool/{id}`        | User  | Poll a held SDK call; returns the reviewer's (possibly edited) arguments once approved.                            |
+| `POST` | `/api/guard/output`           | User  | Screen a tool's output: secret redaction and indirect-injection quarantine.                                        |
+| `POST` | `/api/session/grant-lease`    | Admin | Scoped, usage-bounded lease that downgrades APPROVE → ALLOW.                                                       |
+| `GET`  | `/api/sessions`               | User  | Caller's sessions (admins: all).                                                                                   |
+| `GET`  | `/api/sessions/{id}/messages` | User  | Message history for a session the caller owns.                                                                     |
+| `GET`  | `/api/logs`                   | User  | Audit logs (`decision`, `limit`, `offset`); non-admins see their own.                                              |
+| `GET`  | `/api/analytics`              | User  | Aggregates: counts, avg risk, avg latency, 14-day timeline.                                                        |
 | `GET`  | `/api/analytics/metrics`      | User  | Windowed metrics: decision mix, score histogram, detector hit rates, latency percentiles per stage (`?days=1-90`). |
-| `GET`  | `/api/eval/runs`              | Admin | Saved evaluation runs (see `backend/evaluation/README.md`).           |
-| `GET`  | `/api/eval/runs/{id}`         | Admin | One run's report.                                                     |
-| `POST` | `/api/config/reload`          | Admin | Hot-reload `.env`, `policies.json` and key pools.                     |
-| `POST` | `/api/threats/learn`          | Admin | Add a validated attack phrase to the semantic detector (persisted).   |
-| `GET`  | `/api/threats`                | Admin | List learned phrases and detector mode.                               |
-| `POST` | `/api/threats/forget`         | Admin | Remove a learned phrase (built-in anchors are protected).             |
+| `GET`  | `/api/eval/runs`              | Admin | Saved evaluation runs (see `backend/evaluation/README.md`).                                                        |
+| `GET`  | `/api/eval/runs/{id}`         | Admin | One run's report.                                                                                                  |
+| `POST` | `/api/config/reload`          | Admin | Hot-reload `.env`, `policies.json` and key pools.                                                                  |
+| `POST` | `/api/threats/learn`          | Admin | Add a validated attack phrase to the semantic detector (persisted).                                                |
+| `GET`  | `/api/threats`                | Admin | List learned phrases and detector mode.                                                                            |
+| `POST` | `/api/threats/forget`         | Admin | Remove a learned phrase (built-in anchors are protected).                                                          |
 
 Each audit record stores the per-stage latency (`triggered_detectors.timings_ms`) so overhead can be reported.
 
@@ -351,7 +353,7 @@ Each audit record stores the per-stage latency (`triggered_detectors.timings_ms`
 
 What is enforced: independent inbound / tool / outbound inspection; fail-closed tool policy; AST screening of generated code for every role; indirect-injection scanning and "spotlighting" (untrusted data is delimited and the model is told not to obey it) for tool output, attachments and RAG context; secret and validated-PII redaction (including the gateway's own credentials); atomic single-use approvals with re-checking at execution time; server-bound identities and per-user data isolation.
 
-Honest limits (state these in any evaluation):
+Limitations:
 
 - Pattern and embedding detectors are **evadable** by novel paraphrase, encodings and other languages. Detection numbers must be measured, not assumed.
 - `execute_python_code` uses a scrubbed environment, rlimits and static analysis, but a subprocess is **not** a sandbox boundary. Run the gateway in the provided hardened container.

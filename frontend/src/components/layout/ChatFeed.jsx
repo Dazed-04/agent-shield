@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
@@ -29,6 +30,11 @@ export default function ChatFeed({
   getBadge,
   messagesEndRef,
 }) {
+  // Follow the conversation: when a message is sent or a reply arrives, or the "analyzing" line appears or goes.
+  useEffect(() => {
+    messagesEndRef?.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages.length, loading, messagesEndRef]);
+
   return (
     <div className="w-full flex-1 overflow-y-auto px-4 md:px-6 py-4">
       <div className="max-w-4xl mx-auto space-y-4">

@@ -139,6 +139,16 @@ The agent sees up to `MEMORY_TURNS` (default 6) earlier turns of the same sessio
 - Each audit record shows how many turns were shown and what was left out (`triggered_detectors.memory`); the time spent is in `timings_ms.memory`.
 - Set `MEMORY_TURNS=0` to turn it off. Evaluation runs do not use memory.
 
+### 7. Database and Migrations
+
+SQLite is the default and the supported single-node setup. PostgreSQL is optional and is exercised by CI (the whole backend suite runs against PostgreSQL 16).
+
+- The schema is versioned with Alembic. The gateway brings the database to the current schema at startup, so you normally do nothing. A database created by an earlier version is adopted in place: missing columns and tables are added, every row is kept, then it is stamped at the baseline. Back up the file first anyway.
+- From `backend/`: `alembic current`, `alembic upgrade head`, and `alembic check` (fails if a model changed without a migration). After changing a model, create a revision with `alembic revision --autogenerate -m "what changed"` and read the generated script before committing it.
+- PostgreSQL with Docker Compose: `POSTGRES_PASSWORD=... docker compose --profile postgres up`, with `DATABASE_URL=postgresql+psycopg2://shield:<password>@postgres:5432/agentshield` set for the gateway (for example in `backend/.env`). Without the profile, nothing changes.
+
+**Single process only.** Moving the database does not make the gateway horizontally scalable. Session leases and call quotas, the live-update (SSE) broadcaster and the learned threat phrases are held in one process's memory or files. Run one gateway instance (migrations also run at startup, so two instances starting together can race).
+
 ---
 
 ## Directory Structure

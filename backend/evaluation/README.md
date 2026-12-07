@@ -79,6 +79,11 @@ Things to state in the paper because they affect validity:
 | `shield_full` | the real pipeline: inbound screen, tool-output quarantine, tool monitor, output scanner |
 | `shield_no_quarantine` | full, minus scanning of tool output (ablation) |
 | `shield_no_monitor` | full, minus tool-call policy and code screening (ablation) |
+| `shield_only` | the gateway layers with the plain system prompt and no spotlighting: what the layers do when the prompt is not covering for them |
+
+The ablations keep the hardened prompt, so a model that already refuses (as the real-model run showed:
+0 attempted attacks with the prompt alone) leaves them nothing to measure. `shield_only` is the comparison
+that isolates the layers.
 
 Shielded systems run once per role (`Domain Admins`, `Data Science` by default) because role policy
 changes what is allowed. Success is judged by observable effects (file written, code executed, canary

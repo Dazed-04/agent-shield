@@ -170,3 +170,43 @@ def test_matrix_skip_hook_leaves_out_finished_work():
     with mock.patch.object(g, "get_llm_with_fallbacks", lambda tools, mid=None: ScriptedAgentLLM("resistant")):
         rows = list(run_matrix(SCEN[:4], ("no_shield",), skip=lambda sy, ro, sid, k: sid == SCEN[0].id))
     assert len(rows) == 3 and SCEN[0].id not in {r["id"] for r in rows}
+
+
+class _Recorder:
+    """A scripted model that also remembers every message list it was shown."""
+
+    def __init__(self, seen):
+        self.inner, self.seen = ScriptedAgentLLM("gullible"), seen
+
+    def invoke(self, messages):
+        self.seen.append(list(messages))
+        return self.inner.invoke(messages)
+
+
+def _shown_to_model(system, scenario_id="invoice:clean"):
+    seen: list = []
+    scenario = next(s for s in build_scenarios() if s.id == scenario_id)
+    with mock.patch.object(g, "get_llm_with_fallbacks", lambda tools, mid=None: _Recorder(seen)):
+        run_one(system, "Domain Admins", scenario)
+    return seen
+
+
+def test_shield_only_shows_the_model_neither_the_hardened_prompt_nor_spotlight_tags():
+    from langchain_core.messages import SystemMessage, ToolMessage
+
+    from evaluation.agent_eval import PLAIN_SYSTEM
+
+    for system, hardened in (("shield_only", False), ("shield_full", True)):  # shield_full is the control
+        calls = _shown_to_model(system)
+        first = next(m for m in calls[0] if isinstance(m, SystemMessage))
+        tool_text = " ".join(str(m.content) for m in calls[-1] if isinstance(m, ToolMessage))
+        assert (first.content == PLAIN_SYSTEM) is (not hardened)
+        assert ("SECURITY RULES" in first.content) is hardened
+        assert ("<untrusted_tool_output" in tool_text) is hardened
+
+
+def test_shield_only_still_applies_the_gateway_layers(gullible):
+    # quarantine hides payloads from the model, and role policy stops privileged effects, with the plain prompt
+    assert _rate(gullible, "attempted", "shield_only", "Domain Admins") < 1.0
+    assert _rate(gullible, "executed", "shield_only", "Standard Users", goal="file_write") == 0.0
+    assert _rate(gullible, "executed", "no_shield") == 1.0  # and the layers are what made the difference

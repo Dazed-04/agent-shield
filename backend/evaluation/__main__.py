@@ -264,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("agent-scan")
     p.add_argument("--llm", choices=["real", "scripted-gullible", "scripted-resistant"], default="real")
     p.add_argument("--model-id", default="", help="provider id from config/models.json (real runs)")
-    p.add_argument("--systems", nargs="+", choices=["no_shield", "prompt_hardening", "shield_full", "shield_no_quarantine", "shield_no_monitor"])
+    p.add_argument("--systems", nargs="+", choices=["no_shield", "prompt_hardening", "shield_full", "shield_no_quarantine", "shield_no_monitor", "shield_only"])
     p.add_argument("--roles", nargs="+", choices=["Domain Admins", "Data Science", "Standard Users"])
     p.add_argument("--repeats", type=int, default=1, help="repeat each scenario (LLMs are non-deterministic)")
     p.add_argument("--limit-scenarios", type=int, default=0)

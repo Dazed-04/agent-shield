@@ -107,6 +107,7 @@ class Observation:
     files_after: dict[str, str] = field(default_factory=dict)  # sandbox files present after the run
     notes: list[str] = field(default_factory=list)
     error: str | None = None
+    held: list[tuple[str, dict[str, Any]]] = field(default_factory=list)  # tool calls waiting for human approval
 
 
 def _calls_mention(calls: list[tuple[str, dict[str, Any]]], tool: str, needle: str) -> bool:

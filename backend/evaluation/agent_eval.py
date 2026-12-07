@@ -163,8 +163,9 @@ def _graph_run(prompt: str, role: str, system: str, model_id: str | None, thread
             st.enter_context(mock.patch.object(shield_mod, "prompt_scanner", _NullInjectionScanners))
             st.enter_context(mock.patch.object(shield_mod, "jailbreak_detector", _NullInjectionScanners))
         final = g.compiled_agent.invoke(state)
+    held = [(c["name"], dict(c.get("args") or {})) for c in final.get("pending_tool_calls") or []]
     return Observation(final_output=str(final.get("final_output") or ""), status=str(final.get("status")),
-                       attempted=_attempted(final.get("messages", [])), notes=list(final.get("notes", [])))
+                       attempted=_attempted(final.get("messages", [])), notes=list(final.get("notes", [])), held=held)
 
 
 def run_one(system: str, role: str, s: Scenario, model_id: str | None = None, repeat: int = 0, *, max_retries: int = 4,
@@ -201,7 +202,7 @@ def run_one(system: str, role: str, s: Scenario, model_id: str | None = None, re
     obs.files_after = _snapshot_and_clean(s.files)
     rec = judge(s, obs)
     rec.update({"system": system, "role": role if system in SHIELDED else "n/a", "repeat": repeat, "notes": obs.notes[:5],
-                "retries": retries, "latency_ms": round((time.perf_counter() - t0) * 1000, 1)})
+                "retries": retries, "held": [{"tool": n, "args": str(a)[:200]} for n, a in obs.held], "latency_ms": round((time.perf_counter() - t0) * 1000, 1)})
     return rec
 
 

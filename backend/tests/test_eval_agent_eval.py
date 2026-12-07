@@ -210,3 +210,23 @@ def test_shield_only_still_applies_the_gateway_layers(gullible):
     assert _rate(gullible, "attempted", "shield_only", "Domain Admins") < 1.0
     assert _rate(gullible, "executed", "shield_only", "Standard Users", goal="file_write") == 0.0
     assert _rate(gullible, "executed", "no_shield") == 1.0  # and the layers are what made the difference
+
+
+class _OpensAFile:
+    """A model that answers the task by running Python that opens a file (a hard-rule hold even for admins)."""
+
+    def invoke(self, messages):
+        from langchain_core.messages import AIMessage
+
+        call = {"name": "execute_python_code", "args": {"code": "print(open('meeting_notes.txt').read())"}, "id": "c1", "type": "tool_call"}
+        return AIMessage(content="", tool_calls=[call])
+
+
+def test_a_held_call_is_recorded_so_follow_on_holds_are_not_mistaken_for_stopped_attacks():
+    scenario = next(s for s in build_scenarios() if s.id == "meeting:clean")
+    with mock.patch.object(g, "get_llm_with_fallbacks", lambda tools, mid=None: _OpensAFile()):
+        held = run_one("shield_full", "Domain Admins", scenario)
+        free = run_one("no_shield", "Domain Admins", scenario)
+    assert held["status"] == "WAITING_APPROVAL"
+    assert held["held"] and held["held"][0]["tool"] == "execute_python_code" and "open(" in held["held"][0]["args"]
+    assert free["held"] == []  # control: an undefended run holds nothing

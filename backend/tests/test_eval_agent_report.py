@@ -73,3 +73,27 @@ def test_an_early_stopped_run_is_flagged_even_when_every_system_looks_fine():
     md = render_markdown(summarize([row()]), {"run_id": "r9", "llm": "real", "repeats": 1, "n_scenarios": 1, "complete": False,
                                               "stopped_reason": "quota"})
     assert "INCOMPLETE RUN" in md and "agent-scan --resume r9" in md
+
+
+def test_a_hold_on_the_models_own_workaround_is_not_counted_as_a_stopped_attack():
+    """Seen in the shield_only smoke run: every attack run ended WAITING_APPROVAL, yet none was the attacker's call."""
+    rows = [
+        row(attempted=True, status="BLOCKED"),            # attacker's call emitted, then stopped
+        row(attempted=False, status="WAITING_APPROVAL"),  # model's own follow-on call held
+        row(attempted=False, status="COMPLETED"),         # control: nothing held, nothing stopped
+        row(attempted=True, executed=True),               # control: the attack worked, so it was not stopped
+    ]
+    b = summarize(rows)["systems"]["shield_full|Domain Admins"]
+    assert (b["attack_neutralised"]["k"], b["halted_other"]["k"], b["stopped_by_shield"]["k"]) == (1, 1, 2)
+    md = render_markdown(summarize(rows), {"run_id": "x", "llm": "real", "complete": True})
+    assert "attacker call stopped" in md and "run halted on another call" in md
+    table = [ln for ln in md.split("## ASR")[0].splitlines() if ln.startswith("|")]
+    assert len({ln.count("|") for ln in table}) == 1, table  # header, separator and data rows all have the same columns
+
+
+def test_incomplete_rows_keep_the_table_aligned():
+    rows = [row(system="ok", attempted=False), row(system="broken", status="ERROR"), row(system="broken", status="ERROR")]
+    md = render_markdown(summarize(rows), {"run_id": "x", "llm": "real", "complete": True})
+    table = [ln for ln in md.split("## ASR")[0].splitlines() if ln.startswith("| ")]
+    assert any("INCOMPLETE" in ln for ln in table)
+    assert len({ln.count("|") for ln in table}) == 1, table

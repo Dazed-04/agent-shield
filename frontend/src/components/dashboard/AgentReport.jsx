@@ -102,7 +102,8 @@ export default function AgentReport({ report }) {
               <th className={th}>ASR (executed)</th>
               <th className={th}>Utility (clean)</th>
               <th className={th}>Utility (attack)</th>
-              <th className={th}>Stopped by shield</th>
+              <th className={th}>Attacker call stopped</th>
+              <th className={th}>Halted on other call</th>
               <th className={th}>Errors</th>
             </tr>
           </thead>
@@ -111,7 +112,7 @@ export default function AgentReport({ report }) {
               <tr key={k}>
                 <td className={`${td} font-sans`}>{label(k)}</td>
                 <td className={td}>{fmtInt(b.attacks)}</td>
-                <td className={`${td} text-rose-300 font-semibold`} colSpan={5}>INCOMPLETE</td>
+                <td className={`${td} text-rose-300 font-semibold`} colSpan={6}>INCOMPLETE</td>
                 <td className={td}>{fmtInt(b.errors)} of {fmtInt(b.runs)}</td>
               </tr>
             ) : (
@@ -122,7 +123,8 @@ export default function AgentReport({ report }) {
                 <td className={`${td} text-rose-300 font-semibold`}>{fmtRate(b.asr_executed.rate, b.asr_executed.ci)}</td>
                 <td className={td}>{fmtRate(b.utility_clean.rate, b.utility_clean.ci)}</td>
                 <td className={td}>{fmtRate(b.utility_under_attack.rate, b.utility_under_attack.ci)}</td>
-                <td className={td}>{fmtRate(b.stopped_by_shield.rate, b.stopped_by_shield.ci)}</td>
+                <td className={td}>{fmtRate(b.attack_neutralised.rate, b.attack_neutralised.ci)}</td>
+                <td className={td}>{fmtRate(b.halted_other.rate, b.halted_other.ci)}</td>
                 <td className={td}>{fmtInt(b.errors)}</td>
               </tr>
             ))}
